@@ -1,4 +1,4 @@
-const CACHE = "pm-v21";
+const CACHE = "pm-v22";
 const APP_VERSION = "1.6";
 
 const ASSETS = [

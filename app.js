@@ -846,7 +846,9 @@ async function applyWallpaper(id) {
   const catalog = await loadWallCatalog();
   const item = catalog.find((x) => x.id === id);
   if (!item) {
-    console.warn("wallpaper not found:", id);
+    /* ممکنه پلتفرم عوض شده باشه و این id مالِ اون‌طرفه.
+       data-wall رو پاک می‌کنیم تا پترن/تم پایه برگرده. */
+    delete document.documentElement.dataset.wall;
     return;
   }
 
@@ -5184,12 +5186,22 @@ let _lastResizeW = window.innerWidth;
 window.addEventListener("resize", () => {
   const w = window.innerWidth;
   const widthChanged = Math.abs(w - _lastResizeW) > 1;
+  /* عبور از مرز ۷۶۱px — کاتالوگ عوض می‌شه (دسکتاپ ↔ موبایل) */
+  const platformChanged = (_lastResizeW <= 760) !== (w <= 760);
   _lastResizeW = w;
   if (!widthChanged) return;
 
   clearTimeout(_resizeTimer);
   _resizeTimer = setTimeout(() => {
     updateHeaderHeight();
+    if (platformChanged) {
+      _wallCatalog = null;                 /* invalidate */
+      _lastWall = null;                    /* تا syncWallpaper دوباره اجرا شه */
+      syncWallpaper();
+      if ($("#drawer")?.dataset.view === "appearance") {
+        renderWallpaperGrid();
+      }
+    }
     if (document.getElementById("pvContent")) {
       updatePreviewGutter($("#pvContent").textContent);
     }

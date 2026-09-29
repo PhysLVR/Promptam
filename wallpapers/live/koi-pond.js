@@ -431,20 +431,20 @@ class Fish {
     g.fillStyle = C.fin;
     g.fill();
     g.strokeStyle = C.finEdge;
-    g.lineWidth = Math.max(0.8, R * 0.045);
+    g.lineWidth = Math.max(1.1, R * 0.065);
     g.stroke();
 
     g.save();
     g.clip();
     g.strokeStyle = C.finRay;
-    g.lineWidth = Math.max(0.7, R * 0.035);
-    for (let k = -2; k <= 2; k++) {
-      const l = k * 0.42;
+    g.lineWidth = Math.max(0.5, R * 0.022);
+    for (let k = -3; k <= 3; k++) {
+      const l = k * 0.30;
       g.beginPath();
       g.moveTo(X(R * 0.10, l * r0 * 1.7), Y(R * 0.10, l * r0 * 1.7));
       g.quadraticCurveTo(
-        X(L * 0.40, l * Wd * 0.55), Y(L * 0.40, l * Wd * 0.55),
-        X(L * 0.90, l * Wd * 0.85), Y(L * 0.90, l * Wd * 0.85)
+        X(L * 0.40, l * Wd * 0.58), Y(L * 0.40, l * Wd * 0.58),
+        X(L * 0.92, l * Wd * 0.90), Y(L * 0.92, l * Wd * 0.90)
       );
       g.stroke();
     }
@@ -504,24 +504,24 @@ class Fish {
         g.fillStyle = C.fin;
         g.fill();
         g.strokeStyle = C.finEdge;
-        g.lineWidth = Math.max(0.7, R * 0.04);
+        g.lineWidth = Math.max(1.0, R * 0.058);
         g.stroke();
 
         g.save();
         g.clip();
         g.strokeStyle = C.finRay;
-        g.lineWidth = Math.max(0.6, R * 0.03);
-        for (let k = -1; k <= 1; k++) {
+        g.lineWidth = Math.max(0.45, R * 0.02);
+        for (let k = -2; k <= 2; k++) {
           g.beginPath();
           g.moveTo(
             R * 0.20 * sp.size,
-            y0 + side * (r * 0.30 + w * 0.20 * (k + 1))
+            y0 + side * (r * 0.30 + w * 0.12 * (k + 2))
           );
           g.quadraticCurveTo(
             -R * 0.08 * sp.size,
-            y0 + side * (r * 0.24 + L * 0.48 * (1 + k * 0.16)),
+            y0 + side * (r * 0.24 + L * 0.48 * (1 + k * 0.10)),
             -R * 0.28 * sp.size,
-            y0 + side * (r * 0.22 + L * (0.72 + k * 0.14))
+            y0 + side * (r * 0.22 + L * (0.72 + k * 0.09))
           );
           g.stroke();
         }
@@ -597,7 +597,7 @@ class Fish {
     for (let k = bot.length - 1; k >= 0; k--) g.lineTo(bot[k][0], bot[k][1]);
     g.closePath();
     g.strokeStyle = C.finEdge;
-    g.lineWidth = Math.max(0.7, R * 0.04);
+    g.lineWidth = Math.max(1.0, R * 0.055);
     g.stroke();
   }
 
@@ -733,19 +733,19 @@ class Fish {
 
     this.drawPattern(g);
 
-    /* سایهٔ لبه (حجم‌دهی) */
+    /* سایهٔ لبه — بسیار سبک، فقط کمی عمق زیر پوست */
     pathFrom(g, s, n);
     g.strokeStyle = C.rimShade;
-    g.lineWidth = this.maxR * 0.5;
+    g.lineWidth = this.maxR * 0.34;
     g.stroke();
 
-    /* برجستگی ستون فقرات */
+    /* برجستگی ستون فقرات — خیلی محو، بدون افکت حجم‌دهیِ نقاشی‌گونه */
     g.beginPath();
     g.moveTo(this.jx[0], this.jy[0]);
     for (let i = 1; i < N; i++) g.lineTo(this.jx[i], this.jy[i]);
     g.lineCap = "round";
     g.strokeStyle = C.spineHi;
-    g.lineWidth = this.maxR * 0.62;
+    g.lineWidth = this.maxR * 0.5;
     g.stroke();
 
     g.restore();
@@ -753,10 +753,10 @@ class Fish {
     /* ۳.۵) بالهٔ پشتی — نازک، روی ستون */
     this.drawDorsalFin(g);
 
-    /* خط دور ظریف */
+    /* خط دور توپر و پررنگ — مثل طرح وکتور مرجع */
     pathFrom(g, s, n);
     g.strokeStyle = C.outline;
-    g.lineWidth = Math.max(1, this.maxR * 0.055);
+    g.lineWidth = Math.max(1.4, this.maxR * 0.09);
     g.stroke();
 
     /* ۴) دهان — جلوی سر */
@@ -818,12 +818,12 @@ export default {
         petalDeep: mix(pal.ros, pal.vio, 0.40),
         pollen: pal.amb,
 
-        fin: dark ? "rgba(238,230,212,0.50)" : "rgba(255,250,238,0.60)",
-        finEdge: rgba(pal.deep, dark ? 0.42 : 0.30),
-        finRay: rgba(pal.deep, dark ? 0.20 : 0.14),
-        outline: dark ? "rgba(20,24,36,0.55)" : "rgba(45,55,85,0.40)",
-        rimShade: rgba(pal.deep, dark ? 0.20 : 0.13),
-        spineHi: "rgba(255,255,255,0.16)",
+        fin: dark ? "rgba(240,235,220,0.82)" : "rgba(255,252,244,0.90)",
+        finEdge: dark ? "rgba(10,12,18,0.80)" : "rgba(20,22,32,0.78)",
+        finRay: dark ? "rgba(15,17,24,0.42)" : "rgba(30,32,44,0.36)",
+        outline: dark ? "rgba(8,10,16,0.88)" : "rgba(18,20,30,0.82)",
+        rimShade: rgba(pal.deep, dark ? 0.07 : 0.05),
+        spineHi: "rgba(255,255,255,0.08)",
         eye: "#171923",
         eyeRing: dark ? "#b98d3e" : "#caa14e",
         gill: rgba(pal.deep, dark ? 0.30 : 0.22),
@@ -833,7 +833,7 @@ export default {
         mouthOpen: dark ? "#b8a68a" : "#c8b598",
         koiBase: dark ? "#efe7d2" : "#f6efdc",
         koiGold: dark ? "#e8cf96" : "#f2d9a0",
-        koiRed: dark ? "#d64a2a" : "#dd4f2b",
+        koiRed: dark ? "#e8622a" : "#ef6a28",
         koiBlack: dark ? "#1d1f28" : "#232630",
         shadow: dark ? "rgba(2,6,16,0.32)" : "rgba(40,60,110,0.16)",
         food: pal.amb,

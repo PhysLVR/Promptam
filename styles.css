@@ -1586,11 +1586,14 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* ارتفاع ناحیهٔ گرید: کل ویوپورت منهای هدر، فوتر و فیلترها */
+  /* ارتفاع ناحیهٔ گرید: کل ویوپورت منهای هدر، فیلترها و padding بدنه.
+     مقدار قبلی (۷.۵rem) از مجموع فضای واقعاً اشغال‌شده (هدر +
+     فیلترها + margin + padding بدنه ≈ ۹ تا ۱۰rem) کمتر بود و باعث
+     می‌شد در حالت خالی، حدود ۴۰px اسکرول اضافی بمونه. */
   min-height: calc(
     100dvh
     - var(--header-h)
-    - 7.5rem /* فیلترها + فاصله‌ها + فوتر */
+    - 10rem
   );
   padding: 1.5rem 1rem;
   font-size: var(--f-md);
@@ -1636,6 +1639,74 @@ main {
   color: var(--mut);
   margin-bottom: 1.4rem;
   max-width: 20rem;
+}
+
+/* ── حالت خالی روی والپیپر (دسکتاپ) ──
+   کارت شیشه‌ای وسط صفحه روی والپیپر مثل یه لکهٔ مات دیده می‌شه و
+   تصویر رو می‌پوشونه. اینجا کارت به گوشهٔ پایین-راست «ویوپورت» منتقل
+   می‌شه — نه گوشهٔ main که به‌خاطر max-width 1180px وسط‌چین شده.
+   با fixed، کارت مستقل از عرض main دقیقاً به گوشهٔ پنجره می‌چسبه.
+   این کار هم‌زمان اسکرول اضافی حالت خالی رو هم حذف می‌کنه چون کارت
+   از جریان گرید خارج می‌شه و ارتفاعی به layout اضافه نمی‌کنه. */
+@media (min-width: 761px) {
+  :root[data-wall="static"] .empty,
+  :root[data-wall="live"] .empty {
+    min-height: 0 !important;
+    height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    /* .empty هنوز تو گریده ولی ارتفاعش صفره؛ کارت واقعی fixed می‌شه */
+  }
+  :root[data-wall="static"] .empty-inner,
+  :root[data-wall="live"] .empty-inner {
+    position: fixed;
+    inset: auto 1.5rem calc(3.5rem + env(safe-area-inset-bottom, 0px)) auto;
+    width: min(21rem, calc(100vw - 3rem));
+    max-width: none;
+    padding: 1.35rem 1.2rem 1.1rem;
+    border-radius: 18px;
+    backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    box-shadow:
+      0 14px 36px rgba(2, 5, 18, 0.42),
+      inset 0 1px 0 color-mix(in srgb, #fff 5%, transparent);
+    z-index: 4;
+  }
+  :root[data-wall="static"] .empty-inner > svg,
+  :root[data-wall="live"] .empty-inner > svg {
+    width: 2.2rem;
+    height: 2.2rem;
+    margin-bottom: 0.55rem;
+    opacity: 0.55;
+  }
+  :root[data-wall="static"] .empty-inner h3,
+  :root[data-wall="live"] .empty-inner h3 {
+    font-size: var(--f-md);
+    margin-bottom: 0.3rem;
+  }
+  :root[data-wall="static"] .empty-inner p,
+  :root[data-wall="live"] .empty-inner p {
+    font-size: var(--f-xs);
+    line-height: 1.7;
+    margin-bottom: 0.95rem;
+    max-width: none;
+  }
+  :root[data-wall="static"] .empty-actions,
+  :root[data-wall="live"] .empty-actions {
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  :root[data-wall="static"] .empty-cta,
+  :root[data-wall="live"] .empty-cta {
+    width: 100%;
+  }
+  /* تم روشن: سایه کمی نرم‌تر */
+  :root[data-theme="light"][data-wall="static"] .empty-inner,
+  :root[data-theme="light"][data-wall="live"] .empty-inner {
+    box-shadow:
+      0 10px 30px rgba(15, 23, 42, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
 }
 
 .empty-actions {
@@ -9092,6 +9163,35 @@ body.selmode .quick-fab {
   --s2-a: 0.9;
   --sc-a: 0.96;
   --s3-bg: rgba(20, 30, 60, 0.5);
+}
+
+/* ── کنترل‌های شناور روی والپیپر (دسکتاپ) ──
+   چیپس‌ها، سلکت مرتب‌سازی و دکمهٔ جهت، با آلفای ~88% ولی بدون بلر،
+   روی والپیپر به شکل مستطیل رنگ‌پریده دیده می‌شن — نه سالید، نه شیشه‌ای.
+   اینجا بلر واقعی اعمال می‌شه و آلفا متعادل می‌شه تا حس «شیشهٔ فروست» بگیرن.
+   فقط دسکتاپ: روی موبایل، backdrop-filter روی والپیپر زنده GPU رو
+   می‌خوره و لگ می‌سازه. */
+@media (hover: hover) and (min-width: 761px) {
+  :root[data-wall="static"] .chip,
+  :root[data-wall="static"] .cselect-btn,
+  :root[data-wall="static"] .sort-dir,
+  :root[data-wall="live"]   .chip,
+  :root[data-wall="live"]   .cselect-btn,
+  :root[data-wall="live"]   .sort-dir {
+    backdrop-filter: blur(14px) saturate(1.35);
+    -webkit-backdrop-filter: blur(14px) saturate(1.35);
+    background: color-mix(in srgb, var(--card2) 68%, transparent);
+    border-color: var(--line2);
+  }
+  /* متن چیپس — سایهٔ ملایم برای خوانایی روی هر والپیپری */
+  :root[data-theme="dark"][data-wall="static"] .chip,
+  :root[data-theme="dark"][data-wall="live"]   .chip {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  :root[data-theme="light"][data-wall="static"] .chip,
+  :root[data-theme="light"][data-wall="live"]   .chip {
+    text-shadow: 0 1px 4px rgba(255, 255, 255, 0.55);
+  }
 }
 
 /* ══════════════ اسکرول‌بار سفارشی PWA ══════════════ */
