@@ -16,14 +16,6 @@
 - کتابخانه آنلاین پرامپت
 - کاملاً آفلاین بعد از بار اول
 
-## نصب
-
-### روی گوشی / دسکتاپ
-Chrome → Menu → **Install app**
-
-### روی iOS
-Safari → Share → **Add to Home Screen**
-
 ## لایسنس
 
 MIT
