@@ -2,1490 +2,398 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta
-  name="viewport"
-  content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
-  />
-  <title>پرامپتـام</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>پرامپتـام — مدیریت پرامپت‌ها</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#070b16" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#f3f5fb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0d14" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f7" />
+  <meta name="description" content="مدیریت، جست‌وجو و کپی سریع پرامپت‌ها — آفلاین و بدون سرور" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="icon" href="./icons/icon-192.png" type="image/png" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="پرامپتـام" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5.0.16/arabic-300.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5.0.16/arabic-400.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5.0.16/arabic-700.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5.0.16/arabic-800.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;700&display=swap" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" />
-  
-  <link rel="stylesheet" href="./styles.css" />
+
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/layout.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/editor.css" />
+  <link rel="stylesheet" href="./styles/settings.css" />
 </head>
 <body>
-<header class="top" id="topHeader">
-<div class="brand">
-  <div class="logo">
-    <svg
-      viewBox="0 0 64 64"
-      fill="#0b0f1e"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path
-        d="M40 6 A 5 5 0 0 0 36.587891 14.650391L32.976562 21.191406 A 11 11 0 0 0 31 21 A 11 11 0 0 0 24.919922 22.841797L16.455078 15.875 A 5.5 5.5 0 0 0 11.5 8 A 5.5 5.5 0 0 0 11.5 19 A 5.5 5.5 0 0 0 14.132812 18.328125L21.539062 26.414062 A 11 11 0 0 0 21.09375 36.761719L14.410156 43.070312 A 6 6 0 0 0 11 42 A 6 6 0 0 0 11 54 A 6 6 0 0 0 16.554688 45.751953L24.173828 40.613281 A 11 11 0 0 0 31 43 A 11 11 0 0 0 33.808594 42.621094L38.318359 49.625 A 5 5 0 0 0 42 58 A 5 5 0 0 0 42 48 A 5 5 0 0 0 41.332031 48.050781L38.144531 40.359375 A 11 11 0 0 0 41.105469 36.316406L47.042969 36.685547 A 6 6 0 0 0 53 42 A 6 6 0 0 0 53 30 A 6 6 0 0 0 47.662109 33.261719L41.984375 31.521484 A 11 11 0 0 0 37.46875 23.109375L39.708984 15.988281 A 5 5 0 0 0 40 16 A 5 5 0 0 0 40 6 z"
-      />
-    </svg>
-  </div>
-  <h1>Prompt Manager <small>مدیریت پرامپت‌ها</small></h1>
-</div>
+  <div class="page-bg" aria-hidden="true"></div>
 
-<div class="searchwrap">
-  <span class="sic">
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <circle cx="11" cy="11" r="8" />
-      <path d="m21 21-4.3-4.3" />
-    </svg>
-  </span>
-  <input
-    id="searchIn"
-    type="text"
-    placeholder="جست‌وجو یا دستور… ( / )"
-    autocomplete="off"
-    aria-label="جست‌وجو و دستور"
-    aria-haspopup="listbox"
-    aria-expanded="false"
-  />
-  <div id="searchRes" role="listbox" aria-label="نتایج"></div>
-</div>
+  <div id="appRoot">
 
-<div class="hend">
-  <button
-    class="icon-btn"
-    id="installBtn"
-    type="button"
-    title="نصب اپ"
-    aria-label="نصب اپ"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M12 3v12M6 9l6 6 6-6M5 21h14" />
-    </svg>
-  </button>
-
-  <button
-    class="icon-btn"
-    id="mSearchBtn"
-    type="button"
-    title="جست‌وجو"
-    aria-label="جست‌وجو"
-    aria-expanded="false"
-  >
-    <span class="mi mi-search">
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <circle cx="11" cy="11" r="8" />
-        <path d="m21 21-4.3-4.3" />
-      </svg>
-    </span>
-    <span class="mi mi-close">
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M18 6 6 18M6 6l12 12" />
-      </svg>
-    </span>
-  </button>
-  <button
-    class="icon-btn"
-    id="settingsBtn"
-    type="button"
-    title="تنظیمات"
-    aria-label="تنظیمات"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <circle cx="12" cy="12" r="3" />
-      <path
-        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-      />
-    </svg>
-  </button>
-  <button
-    class="icon-btn"
-    id="themeBtn"
-    type="button"
-    title="تغییر پوسته"
-    aria-label="تغییر پوسته"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    </svg>
-  </button>
-</div>
-</header>
-
-<div class="msearch-back" id="mSearchBack"></div>
-<div class="msearch" id="mSearch" role="dialog" aria-label="جست‌وجو">
-<div class="msearch-bar">
-  <span class="mb-ic">
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <circle cx="11" cy="11" r="8" />
-      <path d="m21 21-4.3-4.3" />
-    </svg>
-  </span>
-  <input
-    id="mSearchIn"
-    type="text"
-    placeholder="جست‌وجو یا دستور…"
-    autocomplete="off"
-    aria-label="جست‌وجو"
-  />
-</div>
-<div class="msearch-body" id="mSearchBody"></div>
-</div>
-
-<main>
-<div class="filters">
-  <div class="chips" id="chips"></div>
-  <div class="filter-actions">
-    <div class="cselect" id="sortSel" aria-label="مرتب‌سازی">
-      <button class="cselect-btn" type="button">
-        <span class="cs-ic" id="sortSelIcon"></span>
-        <span class="cs-label" id="sortSelLabel">آخرین ویرایش</span>
-        <span class="cs-chev">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="m6 9 6 6 6-6" />
+    <!-- ═══════════ هدر ═══════════ -->
+    <header class="top" id="topHeader">
+      <div class="header-zone brand-zone">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M40 6 A 5 5 0 0 0 36.587891 14.650391L32.976562 21.191406 A 11 11 0 0 0 31 21 A 11 11 0 0 0 24.919922 22.841797L16.455078 15.875 A 5.5 5.5 0 0 0 11.5 8 A 5.5 5.5 0 0 0 11.5 19 A 5.5 5.5 0 0 0 14.132812 18.328125L21.539062 26.414062 A 11 11 0 0 0 21.09375 36.761719L14.410156 43.070312 A 6 6 0 0 0 11 42 A 6 6 0 0 0 11 54 A 6 6 0 0 0 16.554688 45.751953L24.173828 40.613281 A 11 11 0 0 0 31 43 A 11 11 0 0 0 33.808594 42.621094L38.318359 49.625 A 5 5 0 0 0 42 58 A 5 5 0 0 0 42 48 A 5 5 0 0 0 41.332031 48.050781L38.144531 40.359375 A 11 11 0 0 0 41.105469 36.316406L47.042969 36.685547 A 6 6 0 0 0 53 42 A 6 6 0 0 0 53 30 A 6 6 0 0 0 47.662109 33.261719L41.984375 31.521484 A 11 11 0 0 0 37.46875 23.109375L39.708984 15.988281 A 5 5 0 0 0 40 16 A 5 5 0 0 0 40 6 z" />
           </svg>
-        </span>
-      </button>
-      <div class="cselect-menu" id="sortSelMenu"></div>
-    </div>
-    <button
-      class="sort-dir"
-      id="sortDirBtn"
-      type="button"
-      aria-label="جهت مرتب‌سازی"
-      title="جهت مرتب‌سازی"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M12 5v14M6 11l6-6 6 6"/>
-      </svg>
-    </button>
-  </div>
-</div>
-<div class="grid" id="grid"></div>
-</main>
-
-<div class="quick-fab" id="quickFab" role="toolbar" aria-label="عملیات سریع">
-  <button class="qf-part" type="button" data-qf="add" aria-label="پرامپت جدید">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 5v14M5 12h14"/>
-    </svg>
-    <span>جدید</span>
-  </button>
-  <span class="qf-sep" aria-hidden="true"></span>
-  <button class="qf-part" type="button" data-qf="select" aria-label="انتخاب چندگانه">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="3" y="3" width="18" height="18" rx="2"/>
-      <path d="m9 12 2 2 4-4"/>
-    </svg>
-    <span>انتخاب</span>
-  </button>
-</div>
-
-<div class="sel-bar" id="selBar" role="toolbar" aria-label="عملیات گروهی">
-  <div class="sel-info">
-    <b id="selCount">۰</b>
-  </div>
-  <div class="sel-actions">
-    <button class="sel-act" id="selAllBtn" type="button" data-sel-act aria-label="انتخاب همه">
-      <span class="sel-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 11 4 4 8-8"/><path d="m10 15 4 4 8-8"/></svg></span>
-      <span class="sel-lbl">همه</span>
-    </button>
-    <button class="sel-act" id="selPinBtn" type="button" data-sel-act aria-label="سنجاق">
-      <span class="sel-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></span>
-      <span class="sel-lbl">سنجاق</span>
-    </button>
-    <button class="sel-act" id="selMoveBtn" type="button" data-sel-act aria-label="انتقال به دسته">
-      <span class="sel-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
-      <span class="sel-lbl">انتقال</span>
-    </button>
-    <button class="sel-act" id="selDupBtn" type="button" data-sel-act aria-label="تکثیر">
-      <span class="sel-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></span>
-      <span class="sel-lbl">تکثیر</span>
-    </button>
-    <button class="sel-act dgr" id="selDelBtn" type="button" data-sel-act aria-label="حذف">
-      <span class="sel-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></span>
-      <span class="sel-lbl">حذف</span>
-    </button>
-  </div>
-  <button class="sel-close" id="selCancelBtn" type="button" aria-label="انصراف">
-    <span class="sel-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
-    <span class="sel-lbl">انصراف</span>
-  </button>
-</div>
-
-<footer class="app-footer">
-<div class="ft-inner">
-  <span class="ft-brand">Prompt Manager</span>
-  <span class="ft-sep">·</span>
-  <span>نسخه <span class="ft-ver" id="ftVer"></span></span>
-  <span class="ft-sep">·</span>
-  <span
-    >ساخته‌شده توسط
-    <a
-      class="ft-author"
-      href="https://github.com/PhysLVR"
-      target="_blank"
-      rel="noopener"
-      >@PhysLVR</a
-    ></span
-  >
-</div>
-</footer>
-
-<div
-class="modal-back editor-back"
-id="modalBack"
-role="dialog"
-aria-modal="true"
-aria-labelledby="modalTitle"
->
-<div class="modal editor-modal" id="editorModal">
-  <div class="editor-titlebar">
-    <div class="etb-dots"><span></span><span></span><span></span></div>
-    <div class="etb-title">
-      <span class="etb-icon">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
-        </svg>
-      </span>
-      <span id="modalTitle">افزودن پرامپت</span>
-    </div>
-    <button
-      type="button"
-      class="etb-toggle"
-      id="metaToggle"
-      data-tip="نمایش/مخفی متادیتا"
-      aria-label="نمایش/مخفی متادیتا"
-      aria-pressed="true"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M3 12h18M3 6h18M3 18h18" />
-      </svg>
-    </button>
-
-    <button
-      class="etb-close"
-      id="modalCloseBtn"
-      data-tip="بستن"
-      aria-label="بستن"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M18 6 6 18M6 6l12 12" />
-      </svg>
-    </button>
-  </div>
-
-  <input type="hidden" id="pId" />
-
-  <div class="editor-meta" id="editorMeta">
-    <input
-      class="em-title"
-      id="pTitle"
-      placeholder="عنوان پرامپت *"
-      spellcheck="false"
-    />
-    <div class="em-row">
-      <div class="cselect full" id="pCatSel">
-        <button class="cselect-btn" type="button">
-          <span class="cs-label" id="pCatLabel">—</span>
-          <span class="cs-chev">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </span>
-        </button>
-        <div class="cselect-menu" id="pCatMenu"></div>
-      </div>
-      <input type="hidden" id="pCat" />
-      <input
-        class="em-tags"
-        id="pTags"
-        placeholder="تگ‌ها، با کاما جدا کنید"
-        spellcheck="false"
-      />
-    </div>
-    <input
-      class="em-desc"
-      id="pDesc"
-      placeholder="توضیح کوتاه (اختیاری)"
-    />
-  </div>
-
-  <div class="editor-wrap" id="editorWrap">
-    <div class="editor-gutter" id="editorGutter" aria-hidden="true">1</div>
-    <textarea
-      class="editor-area"
-      id="pContent"
-      spellcheck="false"
-      autocomplete="off"
-      autocorrect="off"
-      autocapitalize="off"
-      placeholder="متن کامل پرامپت را اینجا پیست کنید…"
-    ></textarea>
-    <div class="editor-md-preview" id="mdPreview" hidden>
-      <div class="md-body" id="mdBody"></div>
-    </div>
-  </div>
-
-  <div class="editor-status">
-    <span id="statLines">۱ خط</span>
-    <span class="es-sep">·</span>
-    <span id="statChars">۰ کاراکتر</span>
-    <span class="es-sep">·</span>
-    <span id="statWords">۰ کلمه</span>
-    <span class="es-sep">·</span>
-    <span id="statTokens">~۰ توکن</span>
-    <span class="es-spacer"></span>
-    <button
-      class="es-lang es-lang-btn"
-      id="mdToggle"
-      type="button"
-      data-tip="پیش‌نمایش Markdown"
-      aria-label="پیش‌نمایش Markdown"
-      aria-pressed="false"
-    >
-      <svg class="es-lang-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-        <circle cx="12" cy="12" r="3"/>
-      </svg>
-      <span class="es-lang-txt">Markdown</span>
-    </button>
-  </div>
-
-  <div class="editor-actions">
-    <button class="btn" id="cancelBtn">انصراف</button>
-    <button class="btn g" id="saveBtn" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M20 6 9 17l-5-5"/>
-      </svg>
-      <span>ذخیره</span>
-    </button>
-  </div>
-</div>
-</div>
-
-<div class="drawer-back" id="drawerBack"></div>
-
-<aside
-class="drawer"
-id="drawer"
-data-view="home"
-role="dialog"
-aria-modal="true"
-aria-label="تنظیمات"
->
-<div class="drawer-head">
-  <button
-    class="icon-btn st-back"
-    id="stBack"
-    type="button"
-    title="بازگشت"
-    aria-label="بازگشت"
-  >
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m9 18 6-6-6-6"/>
-    </svg>
-  </button>
-  <h2 id="drawerTitle">تنظیمات</h2>
-  <button
-    class="icon-btn"
-    id="closeDrawer"
-    title="بستن"
-    aria-label="بستن"
-  >
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M18 6 6 18M6 6l12 12"/>
-    </svg>
-  </button>
-</div>
-<div class="drawer-body">
-
-  <!-- ═══ خانه ═══ -->
-  <div class="st-view" data-view="home">
-    <div class="st-update-banner" id="updateGroup" hidden>
-      <div class="st-update-info">
-        <b>نسخهٔ جدید آماده است</b>
-        <span id="updateVerLabel">برای اعمال، دکمه را بزن.</span>
-      </div>
-      <button class="btn sm g" id="updateBtn" type="button">به‌روزرسانی</button>
-    </div>
-
-    <div class="st-list">
-      <button class="st-row" type="button" data-nav="appearance">
-        <span class="st-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        </span>
-        <span class="st-label">ظاهر</span>
-        <span class="st-val" id="stValTheme">تاریک</span>
-        <span class="st-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
-      </button>
-
-      <button class="st-row" type="button" data-nav="sound">
-        <span class="st-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        </span>
-        <span class="st-label">صدا</span>
-        <span class="st-val" id="stValSound">خاموش</span>
-        <span class="st-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
-      </button>
-
-      <button class="st-row" type="button" data-nav="library">
-        <span class="st-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>
-        </span>
-        <span class="st-label">کتابخانه</span>
-        <span class="st-val"></span>
-        <span class="st-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
-      </button>
-
-      <button class="st-row" type="button" data-nav="categories">
-        <span class="st-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-        </span>
-        <span class="st-label">دسته‌ها</span>
-        <span class="st-val" id="stValCat">۰</span>
-        <span class="st-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
-      </button>
-
-      <button class="st-row" type="button" data-nav="data">
-        <span class="st-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
-        </span>
-        <span class="st-label">داده و پشتیبان</span>
-        <span class="st-val"></span>
-        <span class="st-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
-      </button>
-
-      <button class="st-row" type="button" data-nav="about">
-        <span class="st-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-        </span>
-        <span class="st-label">درباره</span>
-        <span class="st-val" id="stValVer">—</span>
-        <span class="st-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ═══ ظاهر ═══ -->
-<div class="st-view" data-view="appearance" hidden>
-
-  <!-- ═══ ظاهر پایه ═══ -->
-  <div class="st-section">
-    <div class="st-section-title">اسکین رابط</div>
-    <div class="skin-grid" data-pref="skin">
-      <button class="skin-opt" data-v="default" type="button">
-        <span class="skin-preview skin-prev-default"></span>
-        <span class="skin-opt-label">پیش‌فرض</span>
-      </button>
-      <button class="skin-opt" data-v="sharp" type="button">
-        <span class="skin-preview skin-prev-sharp"></span>
-        <span class="skin-opt-label">تیز</span>
-      </button>
-      <button class="skin-opt" data-v="soft" type="button">
-        <span class="skin-preview skin-prev-soft"></span>
-        <span class="skin-opt-label">نرم</span>
-      </button>
-      <button class="skin-opt" data-v="brutalist" type="button">
-        <span class="skin-preview skin-prev-brutalist"></span>
-        <span class="skin-opt-label">بروتال</span>
-      </button>
-      <button class="skin-opt" data-v="mono" type="button">
-        <span class="skin-preview skin-prev-mono"></span>
-        <span class="skin-opt-label">تک‌رنگ</span>
-      </button>
-      <button class="skin-opt" data-v="glass" type="button">
-        <span class="skin-preview skin-prev-glass"></span>
-        <span class="skin-opt-label">شیشه‌ای</span>
-      </button>
-      <button class="skin-opt" data-v="terminal" type="button">
-        <span class="skin-preview skin-prev-terminal"></span>
-        <span class="skin-opt-label">ترمینال</span>
-      </button>
-      <button class="skin-opt" data-v="editorial" type="button">
-        <span class="skin-preview skin-prev-editorial"></span>
-        <span class="skin-opt-label">مجله‌ای</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="pref-row">
-    <div class="pref-head">
-      <span class="pref-ico">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      </span>
-      <div class="pref-titles">
-        <b>پوسته</b>
-        <span>حالت نمایش اپ</span>
-      </div>
-    </div>
-    <div class="seg" data-pref="theme">
-      <button data-v="dark">تاریک</button>
-      <button data-v="light">روشن</button>
-      <button data-v="system">سیستم</button>
-    </div>
-  </div>
-
-  <div class="pref-row">
-    <div class="pref-head">
-      <span class="pref-ico">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-      </span>
-      <div class="pref-titles">
-        <b>پالت رنگ</b>
-        <span>رنگ برند و تأکیدها</span>
-      </div>
-    </div>
-    <div class="seg swatches" data-pref="accent" id="accentSeg"></div>
-  </div>
-
-  <!-- ═══ پس‌زمینه ═══ -->
-  <div class="st-section">
-    <div class="st-section-title">پس‌زمینه</div>
-    <div class="pswitch compact" data-pref="bgType" role="radiogroup" aria-label="نوع پس‌زمینه">
-      <div class="pswitch-slide" aria-hidden="true"></div>
-      <button
-        type="button"
-        class="pswitch-opt pswitch-opt-icon"
-        data-v="none"
-        role="radio"
-        aria-pressed="false"
-        data-tip="بدون پس‌زمینه"
-        aria-label="بدون پس‌زمینه"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"/>
-          <path d="m5.64 5.64 12.72 12.72"/>
-        </svg>
-      </button>
-      <button type="button" class="pswitch-opt" data-v="pattern" role="radio" aria-pressed="false">
-        <b>پترن</b>
-      </button>
-      <button type="button" class="pswitch-opt" data-v="static" role="radio" aria-pressed="false">
-        <b>تصویر</b>
-      </button>
-      <button type="button" class="pswitch-opt" data-v="live" role="radio" aria-pressed="false">
-        <b>زنده</b>
-      </button>
-    </div>
-  </div>
-
-  <!-- محتوای پترن -->
-  <div class="pref-row" data-when="bgType-pattern" hidden>
-    <div class="pref-head">
-      <span class="pref-ico">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-      </span>
-      <div class="pref-titles">
-        <b>الگوی پترن</b>
-        <span>رنگ‌ها از پالت فعلی گرفته می‌شن</span>
-      </div>
-    </div>
-    <div class="seg swatches" data-pref="bg" id="bgPatternSeg">
-      <button data-v="default" class="bg-default" data-tip="شفق" aria-label="شفق"></button>
-      <button data-v="mesh" class="bg-mesh" data-tip="رنگین" aria-label="رنگین"></button>
-      <button data-v="grid" class="bg-grid" data-tip="شبکه" aria-label="شبکه"></button>
-      <button data-v="dots" class="bg-dots" data-tip="نقطه‌ای" aria-label="نقطه‌ای"></button>
-      <button data-v="stripes" class="bg-stripes" data-tip="راه‌راه" aria-label="راه‌راه"></button>
-    </div>
-  </div>
-
-  <!-- محتوای والپیپر (static یا live) -->
-  <div class="st-section" data-when="bgType-wall" hidden>
-    <div class="wall-cats" id="wallCats"></div>
-    <div class="wall-grid" id="wallGrid"></div>
-    <div class="wall-controls" id="wallControls">
-      <div class="st-slider-wrap">
-        <span class="wall-ctrl-lbl">تیرگی</span>
-        <input type="range" id="wallDim" class="st-slider" min="0" max="80" step="5">
-        <span class="st-slider-val" id="wallDimVal">۴۰٪</span>
-      </div>
-      <div class="st-slider-wrap">
-        <span class="wall-ctrl-lbl">محو</span>
-        <input type="range" id="wallBlur" class="st-slider" min="0" max="20" step="1">
-        <span class="st-slider-val" id="wallBlurVal">۰px</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ چیدمان ═══ -->
-  <div class="st-section">
-    <div class="st-section-title">چیدمان</div>
-  </div>
-
-  <div class="pref-row">
-    <div class="pref-head">
-      <span class="pref-ico">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>
-      </span>
-      <div class="pref-titles">
-        <b>اندازهٔ متن</b>
-        <span>اندازهٔ پایهٔ کل اپ</span>
-      </div>
-    </div>
-    <div class="seg" data-pref="fs">
-      <button data-v="small">کوچک</button>
-      <button data-v="medium">متوسط</button>
-      <button data-v="large">بزرگ</button>
-    </div>
-  </div>
-
-  <div class="pref-row cols-row">
-    <div class="pref-head">
-      <span class="pref-ico">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-      </span>
-      <div class="pref-titles">
-        <b>ستون‌ها</b>
-        <span>تعداد ستون‌های گرید</span>
-      </div>
-    </div>
-    <div class="seg" data-pref="cols">
-      <button data-v="2">۲</button>
-      <button data-v="3">۳</button>
-      <button data-v="4">۴</button>
-    </div>
-  </div>
-
-</div>
-  <!-- ═══ صدا ═══ -->
-  <div class="st-view" data-view="sound" hidden>
-    <div class="st-section">
-      <div class="row-pref">
-        <div class="label">
-          <b>افکت صوتی</b>
-          <span>صدای کوتاه برای کپی، حذف، بازگردانی</span>
-        </div>
-        <div class="seg" data-pref="sound">
-          <button data-v="off">خاموش</button>
-          <button data-v="on">روشن</button>
+          <h1>پرامپتـام <small class="brand-sub">PROMPTAM // LOCAL</small></h1>
         </div>
       </div>
-    </div>
 
-    <div class="st-section" data-when="sound-on" hidden>
-      <h4 class="st-section-title">تم صوتی</h4>
-      <div class="seg st-seg-grid" data-pref="soundTheme">
-        <button data-v="soft">نرم</button>
-        <button data-v="crystal">بلورین</button>
-        <button data-v="wood">چوبی</button>
-        <button data-v="digital">دیجیتال</button>
-        <button data-v="watch">ساعت</button>
-        <button data-v="bell">زنگی</button>
+      <div class="header-zone search-zone">
+        <div class="searchwrap" id="searchWrap">
+          <span class="search-ic" data-i="search"></span>
+          <input id="searchIn" type="search" autocomplete="off" spellcheck="false"
+                 placeholder="جست‌وجو یا فرمان…  ( / )" role="combobox" aria-expanded="false"
+                 aria-controls="searchRes" aria-label="جست‌وجوی پرامپت" />
+          <kbd>/</kbd>
+          <div id="searchRes" class="search-res" role="listbox" hidden></div>
+        </div>
       </div>
-    </div>
 
-    <div class="st-section" data-when="sound-on" hidden>
-      <h4 class="st-section-title">شدت صدا</h4>
-      <div class="st-slider-wrap">
-        <input
-          type="range"
-          id="soundVol"
-          class="st-slider"
-          min="0"
-          max="100"
-          step="5"
-          value="100"
-          aria-label="شدت صدا"
-        />
-        <span class="st-slider-val" id="soundVolVal">۱۰۰٪</span>
+      <div class="header-zone action-zone hend">
+        <button id="hdrNewBtn" class="btn g sm hdr-new" aria-label="پرامپت جدید"><span data-i="plus"></span><span>جدید</span></button>
+        <button id="devDashBtn" class="dev-btn" aria-label="داشبورد توسعه" data-tip="داشبورد توسعه" hidden><i class="dev-dot"></i><span>DEV</span></button>
+        <button id="installBtn" class="hbtn" aria-label="نصب برنامه" data-tip="نصب برنامه" hidden><span data-i="download"></span></button>
+        <button id="updateBtn" class="hbtn upd" aria-label="به‌روزرسانی آماده است" data-tip="به‌روزرسانی" hidden><span data-i="update"></span></button>
+        <button id="mSearchBtn" class="hbtn" aria-label="جست‌وجو"><span data-i="search"></span></button>
+        <button id="settingsBtn" class="hbtn" aria-label="تنظیمات" data-tip="تنظیمات"><span data-i="settings"></span></button>
+        <button id="themeBtn" class="hbtn" aria-label="تغییر پوسته" data-tip="تغییر پوسته"><span data-i="moon"></span></button>
       </div>
-      <div class="st-slider-scale">
-        <span>آرام</span>
-        <span>بلند</span>
-      </div>
-    </div>
+    </header>
 
-    <div class="st-section" data-when="sound-on" hidden>
-      <button class="btn" id="soundTestBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 3l14 9-14 9z"/>
-        </svg>
-        <span>پیش‌نمایش</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ═══ کتابخانه ═══ -->
-  <div class="st-view" data-view="library" hidden>
-    <p class="lib-intro">
-      مجموعهٔ پرامپت‌های آماده. هر چند وقت یک‌بار با نمونه‌های تازه آپدیت می‌شن.
-      هر کدوم رو دوست داشتی، به لیست خودت اضافه کن.
-    </p>
-    <div class="lib-grid" id="libGrid"></div>
-    <div class="lib-actions">
-      <button class="btn sm" id="libAddAll" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-        <span>افزودن همه</span>
-      </button>
-      <button class="lib-icon-btn" id="libRefreshBtn" type="button" hidden aria-label="پیشنهادهای تازه" title="پیشنهادهای تازه">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-      </button>
-      <button class="lib-icon-btn" id="libSettingsBtn" type="button" aria-label="تنظیمات کتابخانه" title="تنظیمات کتابخانه">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- ═══ دسته‌ها ═══ -->
-  <div class="st-view" data-view="categories" hidden>
-    <div class="st-section">
-      <div class="cat-head" id="catHead">
-        <!-- حالت عادی -->
-        <button class="btn sm" id="addCatBtn" type="button">
-          ＋ افزودن دسته
-        </button>
-        <button class="btn sm" id="reorderCatsBtn" type="button" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h7M3 12h5M3 16h3"/><path d="M17 4v16M13 16l4 4 4-4"/></svg>
-          <span>مرتب‌سازی</span>
-        </button>
-
-        <!-- حالت مرتب‌سازی — در همون ردیف swap می‌شه -->
-        <div class="cat-reorder-tools" id="catReorderTools" hidden>
-          <button class="cat-tool-btn" id="catMoveUpBtn" type="button" disabled aria-label="انتقال به بالا" title="بالا">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    <!-- ═══════════ بدنه ═══════════ -->
+    <main id="main">
+      <div class="workspace-bar">
+        <span class="mono-label"><i class="sq-dot"></i>PROMPTAM // OFFLINE VAULT</span>
+        <div class="ws-right">
+          <button type="button" id="pinFilterBtn" class="ws-toggle" aria-pressed="false" data-tip="فقط سنجاق‌شده‌ها">
+            <span data-i="pin"></span><span>سنجاق‌شده‌ها</span>
           </button>
-          <button class="cat-tool-btn" id="catMoveDownBtn" type="button" disabled aria-label="انتقال به پایین" title="پایین">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
-          </button>
-          <span class="cat-reorder-count" id="catSelInfo">۰</span>
-          <button class="cat-tool-done" id="catReorderDoneBtn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-            <span>پایان</span>
-          </button>
+          <span class="mono-label" id="gridStatusCount">۰ پرامپت</span>
         </div>
       </div>
-      <div class="cat-list" id="catList"></div>
-    </div>
-  </div>
 
-  <!-- ═══ داده و پشتیبان ═══ -->
-  <div class="st-view" data-view="data" hidden>
-    <div class="st-section">
-      <h4 class="st-section-title">پشتیبان‌گیری</h4>
-      <div class="row-pref">
-        <div class="label"><b>خروجی JSON</b><span>پشتیبان از همهٔ پرامپت‌ها</span></div>
-        <button class="btn sm" id="exportBtn" type="button">دانلود</button>
-      </div>
-      <div class="row-pref">
-        <div class="label"><b>ورودی JSON</b><span>بازیابی از فایل پشتیبان</span></div>
-        <button class="btn sm" id="importBtn" type="button">انتخاب فایل</button>
-        <input type="file" id="importFile" accept=".json" hidden />
-      </div>
-    </div>
-
-    <div class="st-section">
-      <h4 class="st-section-title">سطل آشغال</h4>
-      <button class="st-row" type="button" data-nav="trash">
-        <span class="st-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
-        </span>
-        <span class="st-label">پرامپت‌های حذف‌شده</span>
-        <span class="st-val" id="stValTrash">خالی</span>
-        <span class="st-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
-      </button>
-    </div>
-
-    <div class="st-section">
-      <h4 class="st-section-title st-danger">خطرناک</h4>
-      <div class="row-pref">
-        <div class="label">
-          <b style="color: var(--ros)">بازنشانی همه</b>
-          <span>حذف تمام پرامپت‌ها و دسته‌ها</span>
+      <div class="filters">
+        <div id="chips" class="chips" role="tablist" aria-label="دسته‌بندی‌ها"></div>
+        <div class="filter-actions">
+          <div class="cselect" id="sortSel">
+            <button type="button" class="cselect-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span class="cselect-ic" data-i="sort"></span>
+              <span id="sortSelLabel">جدیدترین</span>
+              <span class="chev" data-i="chev-down"></span>
+            </button>
+            <div class="cselect-menu" id="sortSelMenu" role="listbox" hidden></div>
+          </div>
+          <button id="sortDirBtn" class="hbtn sm" aria-label="ترتیب صعودی/نزولی" data-tip="تغییر ترتیب"><span data-i="arrow-down"></span></button>
         </div>
-        <button class="btn sm dgr" id="resetBtn" type="button">حذف</button>
+      </div>
+
+      <div id="grid" class="grid" aria-live="polite"></div>
+
+      <div id="empty" class="empty" hidden>
+        <div class="empty-ic" data-i="inbox"></div>
+        <h2>هنوز چیزی اینجا نیست</h2>
+        <p>اولین پرامپتت را بساز یا از کتابخانه اضافه کن.</p>
+        <div class="empty-actions">
+          <button id="emptyAddBtn" class="btn g"><span data-i="plus"></span>پرامپت جدید</button>
+          <button id="emptyLibBtn" class="btn gh"><span data-i="library"></span>کتابخانه</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <span class="mono-label"><i class="sq-dot"></i>پرامپتـام</span>
+      <span class="ft-sep"></span>
+      <span id="ftVer" class="mono-label">v2.0</span>
+      <span class="ft-sep"></span>
+      <span class="mono-label">OFFLINE · LOCAL-FIRST</span>
+    </footer>
+
+    <!-- دکمه‌های شناور -->
+    <div id="fab" class="fab" role="toolbar" aria-label="اقدام سریع">
+      <button class="fab-btn" data-qf="select" aria-label="حالت انتخاب"><span data-i="checklist"></span></button>
+      <button class="fab-btn main" data-qf="add" aria-label="پرامپت جدید"><span data-i="plus"></span></button>
+    </div>
+
+    <!-- نوار انتخاب گروهی -->
+    <div id="selBar" class="selbar" role="toolbar" aria-label="اقدام گروهی" hidden>
+      <span id="selCount" class="sel-count">۰</span>
+      <button id="selAllBtn" class="sbtn">همه</button>
+      <span class="sel-sep"></span>
+      <button id="selPinBtn" class="sbtn"><span data-i="pin"></span>سنجاق</button>
+      <button id="selMoveBtn" class="sbtn"><span data-i="folder"></span>انتقال</button>
+      <button id="selDupBtn" class="sbtn"><span data-i="duplicate"></span>کپی</button>
+      <button id="selDelBtn" class="sbtn dgr"><span data-i="trash"></span>حذف</button>
+      <span class="sel-flex"></span>
+      <button id="selCancelBtn" class="sbtn ghost">انصراف</button>
+    </div>
+  </div>
+
+  <!-- لایهٔ والپیپر (با JS ساخته می‌شود) -->
+
+  <!-- ═══════════ مودال ویرایشگر ═══════════ -->
+  <div id="editorBack" class="oback editor-back" hidden>
+    <div id="editor" class="editor" role="dialog" aria-modal="true" aria-label="ویرایشگر پرامپت">
+      <div class="editor-titlebar">
+        <span class="mono-label editor-badge"><i class="sq-dot"></i>EDITOR</span>
+        <h2 id="editorTitle">پرامپت جدید</h2>
+        <span class="etb-flex"></span>
+        <button id="metaToggle" class="hbtn sm" aria-label="نمایش/پنهان مشخصات" aria-pressed="true"><span data-i="info"></span></button>
+        <button id="editorCloseBtn" class="hbtn sm" aria-label="بستن"><span data-i="x"></span></button>
+      </div>
+
+      <div class="editor-shell">
+        <!-- ریل مشخصات (دسکتاپ عریض: ستون کنار، بقیه: نوار تاشو) -->
+        <aside class="editor-meta" id="editorMeta">
+          <label class="fld">
+            <span class="fld-l">عنوان</span>
+            <input id="pTitle" type="text" maxlength="80" placeholder="مثلاً: نویسندهٔ مقاله" autocomplete="off" />
+          </label>
+          <div class="fld">
+            <span class="fld-l">دسته</span>
+            <div class="cselect wide" id="pCatSel">
+              <button type="button" class="cselect-btn" aria-haspopup="listbox" aria-expanded="false">
+                <span id="pCatDot" class="cdot"></span>
+                <span id="pCatLabel">بدون دسته</span>
+                <span class="chev" data-i="chev-down"></span>
+              </button>
+              <div class="cselect-menu" id="pCatMenu" role="listbox" hidden></div>
+            </div>
+            <input type="hidden" id="pCat" />
+          </div>
+          <label class="fld">
+            <span class="fld-l">تگ‌ها <em>با ویرگول جدا کن</em></span>
+            <input id="pTags" type="text" placeholder="مثلاً: نوشتن، مقاله" autocomplete="off" />
+          </label>
+          <label class="fld grow">
+            <span class="fld-l">توضیح کوتاه</span>
+            <textarea id="pDesc" rows="2" placeholder="این پرامپت چه می‌کند؟"></textarea>
+          </label>
+        </aside>
+
+        <!-- ستون ویرایش -->
+        <section class="editor-body">
+          <div id="edToolbar" class="ed-toolbar" role="toolbar" aria-label="قالب‌بندی"></div>
+
+          <div class="ed-stack" id="edStack">
+            <div id="richEd" class="rich" contenteditable="true" spellcheck="false"
+                 aria-label="متن پرامپت — تایپ با استایل" data-ph="پرامپت را بنویس… با # و ## عنوان بساز، با {{نام}} متغیر بگذار."></div>
+            <div id="codeEd" class="codewrap" hidden>
+              <div id="editorGutter" class="ed-gutter" aria-hidden="true"></div>
+              <textarea id="pContent" spellcheck="false" autocomplete="off"
+                        aria-label="متن پرامپت — حالت کد" placeholder="پرامپت را بنویس…"></textarea>
+            </div>
+          </div>
+
+          <div class="editor-status">
+            <span id="statVars" class="stat"></span>
+            <span class="stat" id="statLines">—</span>
+            <span class="stat" id="statChars">—</span>
+            <span class="stat" id="statWords">—</span>
+            <span class="stat" id="statTokens">—</span>
+            <span class="es-flex"></span>
+            <button id="modeToggle" class="es-mode" type="button" title="تعویض حالت ویرایش (Ctrl+/)">
+              <span data-i="code"></span><span id="modeLabel">حالت کد</span>
+            </button>
+          </div>
+
+          <div class="editor-actions">
+            <span id="saveHint" class="save-hint"></span>
+            <span class="es-flex"></span>
+            <button id="cancelBtn" class="btn gh">انصراف</button>
+            <button id="saveBtn" class="btn g"><span data-i="check"></span>ذخیره</button>
+          </div>
+        </section>
       </div>
     </div>
   </div>
 
-  <!-- ═══ سطل آشغال ═══ -->
-  <div class="st-view" data-view="trash" hidden>
-    <div class="trash-head" id="trashHead" hidden>
-      <button class="btn sm g" id="trashRestoreAllBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
-        <span>بازیابی همه</span>
-      </button>
-      <button class="btn sm dgr" id="trashEmptyBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-        <span>خالی کردن</span>
-      </button>
-    </div>
-    <div class="trash-list" id="trashList"></div>
-  </div>
-
-  <!-- ═══ درباره ═══ -->
-  <div class="st-view" data-view="about" hidden>
-    <div class="about-wrap">
-      <div class="about-logo">
-        <svg viewBox="0 0 64 64" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M40 6 A 5 5 0 0 0 36.587891 14.650391L32.976562 21.191406 A 11 11 0 0 0 31 21 A 11 11 0 0 0 24.919922 22.841797L16.455078 15.875 A 5.5 5.5 0 0 0 11.5 8 A 5.5 5.5 0 0 0 11.5 19 A 5.5 5.5 0 0 0 14.132812 18.328125L21.539062 26.414062 A 11 11 0 0 0 21.09375 36.761719L14.410156 43.070312 A 6 6 0 0 0 11 42 A 6 6 0 0 0 11 54 A 6 6 0 0 0 16.554688 45.751953L24.173828 40.613281 A 11 11 0 0 0 31 43 A 11 11 0 0 0 33.808594 42.621094L38.318359 49.625 A 5 5 0 0 0 42 58 A 5 5 0 0 0 42 48 A 5 5 0 0 0 41.332031 48.050781L38.144531 40.359375 A 11 11 0 0 0 41.105469 36.316406L47.042969 36.685547 A 6 6 0 0 0 53 42 A 6 6 0 0 0 53 30 A 6 6 0 0 0 47.662109 33.261719L41.984375 31.521484 A 11 11 0 0 0 37.46875 23.109375L39.708984 15.988281 A 5 5 0 0 0 40 16 A 5 5 0 0 0 40 6 z"/></svg>
+  <!-- ═══════════ جست‌وجوی موبایل ═══════════ -->
+  <div id="mSearchBack" class="oback" hidden>
+    <div class="dialog-modal msearch" role="dialog" aria-modal="true" aria-label="جست‌وجو" style="align-self:start;max-height:82vh">
+      <div class="msearch-bar">
+        <span class="search-ic" data-i="search"></span>
+        <input id="mSearchIn" type="search" autocomplete="off" spellcheck="false" placeholder="جست‌وجوی پرامپت…" />
+        <button id="mSearchClose" class="hbtn sm" aria-label="بستن"><span data-i="x"></span></button>
       </div>
+      <div id="mSearchBody" class="msearch-body"></div>
+    </div>
+  </div>
 
-      <h2 class="about-name">Prompt Manager</h2>
-      <p class="about-tag">پرامپت‌هات رو سریع پیدا کن، ویرایش کن، بفرست</p>
-
-      <div class="about-chips">
-        <span class="about-chip">آفلاین</span>
-        <span class="about-chip">PWA</span>
-        <span class="about-chip">بدون سرور</span>
+  <!-- ═══════════ کشوی پیش‌نمایش ═══════════ -->
+  <div id="pvBack" class="oback pv-back" hidden>
+    <aside id="pv" class="pv" role="dialog" aria-modal="true" aria-label="پیش‌نمایش پرامپت">
+      <div class="pv-accent"></div>
+      <div class="pv-head">
+        <div class="pv-head-txt">
+          <span class="mono-label pv-eyebrow"><i class="sq-dot"></i>PROMPT // PREVIEW</span>
+          <h2 id="pvTitle">—</h2>
+          <div id="pvMeta" class="pv-meta"></div>
+        </div>
+        <button id="pvClose" class="hbtn" aria-label="بستن"><span data-i="x"></span></button>
       </div>
-
-      <p class="about-desc">
-        یه اپ سبک و آفلاین برای مدیریت پرامپت‌های AI.
-        پرامپت‌هات رو دسته‌بندی کن، تگ بزن، با متغیر بساز،
-        و با یه کلیک تو ChatGPT، Claude، Gemini و ۶ سرویس دیگه باز کن.
-        همهٔ داده‌ها فقط تو مرورگر خودت می‌مونن — نه سرور، نه اکانت.
-      </p>
-
-      <div class="about-links">
-        <button class="about-chlog-btn" id="helpBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
-          <span>راهنما</span>
-        </button>
-
-        <button class="about-chlog-btn" id="chlogBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
-          <span>تغییرات</span>
-        </button>
+      <p id="pvDesc" class="pv-desc" hidden></p>
+      <div class="pv-body"><div id="pvBody" class="pv-render"></div></div>
+      <div class="pv-foot">
+        <button id="pvEdit" class="btn gh"><span data-i="edit"></span>ویرایش</button>
+        <span class="es-flex"></span>
+        <div class="ai-wrap">
+          <button id="pvOpenInAI" class="btn gh"><span data-i="spark"></span>ارسال به هوش مصنوعی</button>
+          <div id="pvAiMenu" class="ai-menu" role="menu" hidden></div>
+        </div>
+        <button id="pvCopy" class="btn g"><span data-i="copy"></span>کپی</button>
       </div>
+    </aside>
+  </div>
 
-      <div class="about-meta">
-        <span class="about-ver">نسخه <b id="stAboutVer">۱.۳</b></span>
-        <span class="about-dot">·</span>
-        <a
-          class="about-author"
-          href="https://github.com/PhysLVR"
-          target="_blank"
-          rel="noopener"
-        >
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.84 1.18 3.1 0 4.41-2.69 5.38-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.55C20.21 21.39 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z"/></svg>
-          <span>@PhysLVR</span>
-        </a>
+  <!-- ═══════════ کشوی تنظیمات ═══════════ -->
+  <div id="stBack" class="oback st-back" hidden>
+    <aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="تنظیمات" data-view="home">
+      <div class="drawer-head">
+        <button id="stBackBtn" class="hbtn sm" aria-label="بازگشت" hidden><span data-i="chev-right"></span></button>
+        <h2 id="drawerTitle">تنظیمات</h2>
+        <span class="es-flex"></span>
+        <button id="closeDrawer" class="hbtn" aria-label="بستن"><span data-i="x"></span></button>
       </div>
-    </div>
+      <div class="drawer-body" id="drawerBody"><!-- ویوها با JS رندر می‌شوند --></div>
+    </aside>
   </div>
 
-  <!-- ═══ راهنما ═══ -->
-  <div class="st-view" data-view="help" hidden>
-    <div class="help-wrap">
-
-      <section class="help-sec">
-        <h3>متغیرها</h3>
-        <p>
-          تو متن پرامپت می‌تونی از <code>{{نام}}</code> استفاده کنی —
-          مثلاً <code>{{موضوع}}</code> یا <code>{{لحن}}</code>.
-          هنگام کپی، فرمی باز می‌شه که مقدار هر متغیر رو می‌گیری.
-          اگه فیلدی خالی بمونه، متن نهایی با همون <code>{{نام}}</code> کپی می‌شه
-          تا بعداً خودت پرش کنی.
-        </p>
-      </section>
-
-      <section class="help-sec">
-        <h3>دسته‌ها و تگ‌ها</h3>
-        <p>
-          هر پرامپت یه دسته داره (مثل «نوشتن و محتوا») و می‌تونه چند تا تگ داشته باشه.
-          برای فیلتر سریع، از چیپس‌های بالای صفحه استفاده کن؛ برای ترتیب،
-          از منوی «مرتب‌سازی» و دکمهٔ صعودی/نزولی کنارش.
-        </p>
-      </section>
-
-      <section class="help-sec">
-        <h3>کتابخانه</h3>
-        <p>
-          مجموعهٔ پرامپت‌های آماده. می‌تونی روزانه ۸ پیشنهاد تازه بگیری یا
-          از تنظیمات کتابخانه حالت «دستی» رو فعال کنی و خودت با دکمهٔ ↻
-          پیشنهادها رو عوض کنی. هر کارت رو بزن تا پیش‌نمایش ببینی و
-          با «افزودن» به لیست خودت اضافه کنی.
-        </p>
-      </section>
-
-      <section class="help-sec">
-        <h3>باز کردن در AI</h3>
-        <p>
-          از پیش‌نمایش (دکمهٔ ↗) یا راست-کلیک روی کارت، می‌تونی پرامپت رو
-          مستقیم تو ChatGPT، Claude، Perplexity، Grok، Gemini، DeepSeek،
-          Copilot، Qwen یا Le Chat باز کنی. متن به‌صورت خودکار کپی می‌شه.
-        </p>
-      </section>
-
-      <section class="help-sec">
-        <h3>سطل آشغال</h3>
-        <p>
-          پرامپت‌های حذف‌شده تا ۳۰ روز تو سطل آشغال می‌مونن.
-          از «تنظیمات ← داده و پشتیبان ← سطل آشغال» می‌تونی هر کدوم رو
-          بازیابی کنی یا برای همیشه پاک کنی. بعد ۳۰ روز خودکار پاک می‌شن.
-        </p>
-      </section>
-
-      <section class="help-sec">
-        <h3>میان‌برهای کیبورد</h3>
-        <ul class="help-keys">
-          <li><kbd>/</kbd><span>جست‌وجو</span></li>
-          <li><kbd>Ctrl</kbd>+<kbd>S</kbd><span>ذخیره در ادیتور</span></li>
-          <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd><span>تأیید / کپی نهایی</span></li>
-          <li><kbd>Esc</kbd><span>بستن پنل‌ها</span></li>
-        </ul>
-      </section>
-
-      <section class="help-sec">
-        <h3>پشتیبان‌گیری</h3>
-        <p>
-          از «تنظیمات ← داده و پشتیبان» می‌تونی خروجی JSON بگیری
-          یا از فایل پشتیبان بازیابی کنی. هنگام ورودی، می‌تونی
-          پرامپت‌ها رو <b>ادغام</b> کنی (تکراری‌ها به‌روز می‌شن)
-          یا کل داده رو با فایل <b>جایگزین</b> کنی.
-        </p>
-      </section>
-
-    </div>
-  </div>
-
-</div>
-</aside>
-
-<div class="pv-back" id="pvBack"></div>
-<aside
-class="pv-drawer"
-id="pvDrawer"
-aria-hidden="true"
-role="dialog"
-aria-modal="true"
-aria-label="پیش‌نمایش پرامپت"
->
-<div class="pv-head">
-  <div class="pv-titles">
-    <b id="pvTitle" dir="auto">—</b>
-    <div class="pv-meta" id="pvMeta"></div>
-  </div>
-  <button class="icon-btn" id="pvClose" title="بستن" aria-label="بستن">
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  </button>
-</div>
-<div class="pv-desc" id="pvDesc" dir="auto"></div>
-<div class="pv-body">
-  <div class="pv-wrap">
-    <div class="pv-gutter" id="pvGutter" aria-hidden="true">1</div>
-    <pre id="pvContent"></pre>
-  </div>
-</div>
-<div class="pv-foot">
-  <button class="ibtn" id="pvEdit" data-tip="ویرایش" aria-label="ویرایش">
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
-    </svg>
-  </button>
-  <span class="spacer"></span>
-  <div class="ai-open-wrap" id="pvAiWrap">
-    <button
-      class="ibtn"
-      id="pvOpenInAI"
-      data-tip="باز کردن در AI"
-      aria-label="باز کردن در AI"
-      aria-haspopup="menu"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M15 3h6v6" />
-        <path d="M10 14 21 3" />
-        <path
-          d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"
-        />
-      </svg>
-    </button>
-    <div class="ai-open-menu" id="pvAiMenu" role="menu"></div>
-  </div>
-  <button
-    class="ibtn"
-    id="pvCopy"
-    data-tip="کپی متن"
-    aria-label="کپی متن"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <rect x="9" y="9" width="11" height="11" rx="2" />
-      <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-    </svg>
-  </button>
-</div>
-</aside>
-
-<div
-class="modal-back"
-id="varModalBack"
-role="dialog"
-aria-modal="true"
-aria-labelledby="varModalTitle"
->
-<div class="var-deck" id="varDeck">
-  <div class="modal var-modal" id="varModal">
-    <div class="var-head">
-      <h2>
-        <span class="var-modal-icon" aria-hidden="true">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path
-              d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
-            />
-          </svg>
-        </span>
-        <span id="varModalTitle">پر کردن متغیرها</span>
-      </h2>
-      <button
-        class="var-preview-toggle"
-        id="varPreviewToggle"
-        type="button"
-        aria-label="نمایش یا مخفی کردن پیش‌نمایش"
-        aria-pressed="false"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-          <circle cx="12" cy="12" r="3"/>
-        </svg>
-      </button>
-    </div>
-    <p class="var-intro">
-      هر مقدار را وارد کن؛ هر فیلدی که خالی بمونه، به‌صورت
-      <code>{{var}}</code> تو متن نهایی می‌مونه.
-    </p>
-    <div class="var-form" id="varForm"></div>
-    <div class="var-foot">
-      <button class="btn var-btn-ghost" id="varCancelBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-        <span>انصراف</span>
-      </button>
-      <button class="btn var-btn-sec" id="varCopyRawBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="9" y="9" width="11" height="11" rx="2"/>
-          <path d="M5 15V5a2 2 0 0 1 2-2h10"/>
-        </svg>
-        <span>خام</span>
-      </button>
-      <button class="btn g var-btn-primary" id="varCopyBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="9" y="9" width="11" height="11" rx="2"/>
-          <path d="M5 15V5a2 2 0 0 1 2-2h10"/>
-          <path d="m12 14.5 1.8 1.8L17.5 12"/>
-        </svg>
-        <span>کپی نهایی</span>
-      </button>
-    </div>
-  </div>
-  <aside class="var-preview-panel" id="varPreviewPanel">
-    <div class="var-preview-panel-head">
-      <button class="var-preview-back" id="varPreviewBack" type="button" aria-label="بازگشت به فرم">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m9 18 6-6-6-6"/>
-        </svg>
-      </button>
-      <span class="var-preview-panel-title">پیش‌نمایش خروجی</span>
-    </div>
-    <div class="var-preview" id="varPreview"></div>
-    <div class="var-preview-foot">
-      <button class="btn" data-var-action="cancel" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-        <span>انصراف</span>
-      </button>
-      <button class="btn g" data-var-action="copy" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="9" y="9" width="11" height="11" rx="2"/>
-          <path d="M5 15V5a2 2 0 0 1 2-2h10"/>
-          <path d="m12 14.5 1.8 1.8L17.5 12"/>
-        </svg>
-        <span>کپی نهایی</span>
-      </button>
-    </div>
-  </aside>
-</div>
-</div>
-
-<div
-class="modal-back"
-id="catModalBack"
-role="dialog"
-aria-modal="true"
-aria-labelledby="catModalTitle"
->
-<div class="modal" style="max-width: 480px">
-  <h2>
-    <span class="modal-h-ic" id="catModalIcon" aria-hidden="true"></span>
-    <span id="catModalTitle">دستهٔ جدید</span>
-  </h2>
-  <input type="hidden" id="catId" />
-  <div class="row full">
-    <div>
-      <label>نام دسته *</label>
-      <input
-        class="inp"
-        id="catName"
-        placeholder="مثلاً: پروژه‌های فروش"
-      />
-    </div>
-  </div>
-  <div class="row full">
-    <div>
-      <label>رنگ</label>
-      <div class="cat-colors" id="catColors">
-        <button
-          data-c="b-vio"
-          style="--c: var(--vio)"
-          title="بنفش"
-          type="button"
-        ></button>
-        <button
-          data-c="b-blu"
-          style="--c: var(--blu)"
-          title="آبی"
-          type="button"
-        ></button>
-        <button
-          data-c="b-cyn"
-          style="--c: var(--cyn)"
-          title="فیروزه‌ای"
-          type="button"
-        ></button>
-        <button
-          data-c="b-grn"
-          style="--c: var(--grn)"
-          title="سبز"
-          type="button"
-        ></button>
-        <button
-          data-c="b-amb"
-          style="--c: var(--amb)"
-          title="کهربایی"
-          type="button"
-        ></button>
-        <button
-          data-c="b-ros"
-          style="--c: var(--ros)"
-          title="سرخ"
-          type="button"
-        ></button>
-      </div>
-    </div>
-  </div>
-  <div class="foot">
-    <button class="btn g" id="catSaveBtn" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M20 6 9 17l-5-5"/>
-      </svg>
-      <span>ذخیره</span>
-    </button>
-    <button class="btn" id="catCancelBtn">انصراف</button>
-  </div>
-</div>
-</div>
-
-<div
-class="modal-back"
-id="libSettingsBack"
-role="dialog"
-aria-modal="true"
-aria-labelledby="libSettingsTitle"
->
-  <div class="modal dialog-modal" id="libSettingsModal">
-    <div class="dialog-accent" aria-hidden="true"></div>
-    <div class="dialog-body">
+  <!-- ═══════════ مودال متغیرها ═══════════ -->
+  <div id="varBack" class="oback" hidden>
+    <div class="dialog-modal var-modal" role="dialog" aria-modal="true" aria-label="پر کردن متغیرها">
+      <div class="dialog-accent"></div>
       <div class="dialog-head">
-        <span class="dialog-ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>
-        </span>
-        <span class="dialog-title" id="libSettingsTitle">تنظیمات کتابخانه</span>
+        <div class="dialog-hic" data-i="wand"></div>
+        <h3 id="varTitle">پر کردن متغیرها</h3>
+        <button id="varClose" class="hbtn" aria-label="بستن"><span data-i="x"></span></button>
       </div>
-      <div class="dialog-msg">حالت پیشنهاد روزانه را انتخاب کن یا کنترل کامل را به دست بگیر.</div>
-      <div class="pswitch" data-pref="libMode" role="radiogroup" aria-label="حالت پیشنهاد">
-        <div class="pswitch-slide" aria-hidden="true"></div>
-        <button type="button" class="pswitch-opt" data-v="daily" role="radio" aria-pressed="false">
-          <span class="pswitch-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-          </span>
-          <b>چرخش روزانه</b>
-          <span>هر روز ۸ پیشنهاد تازه</span>
-        </button>
-        <button type="button" class="pswitch-opt" data-v="manual" role="radio" aria-pressed="false">
-          <span class="pswitch-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-          </span>
-          <b>دستی</b>
-          <span>خودت با ↻ عوض می‌کنی</span>
-        </button>
+      <div class="dialog-body">
+        <p class="var-intro">متغیرهای این پرامپت را پر کن؛ نتیجه زنده پیش‌نمایش می‌شود.</p>
+        <div id="varForm" class="var-form"></div>
+        <div class="var-live">
+          <span class="var-live-l">پیش‌نمایش</span>
+          <pre id="varPreview" dir="auto"></pre>
+        </div>
       </div>
-      <div class="foot dialog-foot">
-        <button class="btn g" id="libSettingsClose" type="button">بستن</button>
+      <div class="dialog-foot">
+        <button id="varCancelBtn" class="btn gh">انصراف</button>
+        <span class="es-flex"></span>
+        <button id="varCopyRawBtn" class="btn gh"><span data-i="code"></span>کپی خام</button>
+        <button id="varCopyBtn" class="btn g"><span data-i="copy"></span>کپی نهایی</button>
       </div>
     </div>
   </div>
-</div>
 
-<div
-class="modal-back"
-id="dialogBack"
-role="dialog"
-aria-modal="true"
-aria-labelledby="dialogTitle"
->
-<div class="modal dialog-modal" id="dialogModal">
-  <div class="dialog-accent" aria-hidden="true"></div>
-  <div class="dialog-body">
-    <div class="dialog-head">
-      <span class="dialog-ic" id="dialogIcon" aria-hidden="true"></span>
-      <span class="dialog-title" id="dialogTitle">تأیید</span>
-    </div>
-    <div class="dialog-msg" id="dialogMsg"></div>
-    <div id="dialogFieldWrap" style="display: none">
-      <label id="dialogFieldLabel">مقدار</label>
-      <input class="inp" id="dialogField" autocomplete="off" />
-    </div>
-    <div class="foot dialog-foot">
-      <button class="btn ghost" id="dialogCancel">انصراف</button>
-      <button class="btn g" id="dialogOk">تأیید</button>
-    </div>
-  </div>
-</div>
-</div>
-
-<div
-  class="modal-back"
-  id="bulkMoveBack"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="bulkMoveTitle"
->
-  <div class="modal" style="max-width: 440px">
-    <h2>
-      <span class="modal-h-ic" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-      </span>
-      <span id="bulkMoveTitle">انتقال به دسته</span>
-    </h2>
-    <p class="dialog-msg" id="bulkMoveDesc"></p>
-    <div class="cat-list" id="bulkMoveList"></div>
-    <div class="foot">
-      <button class="btn" id="bulkMoveCancelBtn">انصراف</button>
-    </div>
-  </div>
-</div>
-
-<div id="cardCtxMenu" class="ctx-menu" role="menu" hidden></div>
-<div id="gtip" class="gtip" role="tooltip" hidden></div>
-
-<div
-  class="modal-back"
-  id="chlogBack"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="chlogTitle"
->
-  <div class="modal" style="max-width: 560px">
-    <h2>
-      <span class="modal-h-ic" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
-      </span>
-      <span id="chlogTitle">تغییرات نسخه</span>
-    </h2>
-    <div class="chlog-list" id="chlogList"></div>
-    <div class="foot">
-      <button class="btn g" id="chlogCloseBtn">بستن</button>
-    </div>
-  </div>
-</div>
-
-<div id="iosHint" role="status">
-  برای نصب: <b>Share</b> → <b>Add to Home Screen</b>
-  <span class="close-x" id="iosHintClose">بستن</span>
-</div>
-
-<div
-  class="modal-back"
-  id="libPreviewBack"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="libPreviewTitle"
->
-  <div class="modal lib-preview-modal">
-    <div class="lib-preview-head">
-      <div class="lib-preview-titles">
-        <h2 id="libPreviewTitle">—</h2>
-        <div class="lib-preview-meta" id="libPreviewMeta"></div>
+  <!-- ═══════════ دیالوگ عمومی ═══════════ -->
+  <div id="dialogBack" class="oback" hidden>
+    <div class="dialog-modal" role="alertdialog" aria-modal="true">
+      <div class="dialog-accent"></div>
+      <div class="dialog-head">
+        <div class="dialog-hic" id="dialogIcon" data-i="info"></div>
+        <h3 id="dialogTitle">عنوان</h3>
+        <button id="dialogX" class="hbtn" aria-label="بستن" hidden><span data-i="x"></span></button>
       </div>
-      <button class="icon-btn" id="libPreviewX" type="button" aria-label="بستن">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
-    <div class="lib-preview-stats" id="libPreviewStats"></div>
-    <pre class="lib-preview-content" id="libPreviewContent"></pre>
-    <div class="foot">
-      <button class="btn g" id="libPreviewAdd" type="button">افزودن به لیست من</button>
-      <button class="btn" id="libPreviewClose" type="button">بستن</button>
+      <div class="dialog-body">
+        <p id="dialogMsg">پیام</p>
+        <label id="dialogFieldWrap" class="fld" hidden>
+          <span class="fld-l" id="dialogFieldLabel">مقدار</span>
+          <input id="dialogField" type="text" autocomplete="off" />
+        </label>
+      </div>
+      <div class="dialog-foot">
+        <button id="dialogCancel" class="btn gh">انصراف</button>
+        <span class="es-flex"></span>
+        <button id="dialogOk" class="btn g">تأیید</button>
+      </div>
     </div>
   </div>
-</div>
 
-<div class="toast" id="toast" role="status" aria-live="polite">
-<svg class="toast-ic" viewBox="0 0 32 32" aria-hidden="true">
-  <circle class="tc" cx="16" cy="16" r="13" />
-  <path class="tk" d="M9.5 16.5 L14 21 L22.5 11.5" />
-  <path class="tx1" d="M10.5 10.5 L21.5 21.5" />
-  <path class="tx2" d="M21.5 10.5 L10.5 21.5" />
-</svg>
-<span class="toast-txt" id="toastTxt"></span>
-</div>
-<div id="toastUndo" role="status" aria-live="polite">
-<button class="undo-btn" id="toastUndoBtn" type="button" aria-label="بازگردانی">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<polyline points="9 14 4 9 9 4"/>
-<path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
-</svg>
-</button>
-<span class="undo-txt" id="toastUndoTxt"></span>
-<span class="undo-progress" aria-hidden="true"></span>
-</div>
+  <!-- مودال مهاجرت گروهی -->
+  <div id="bulkMoveBack" class="oback" hidden>
+    <div class="dialog-modal" role="dialog" aria-modal="true" aria-label="انتقال به دسته" style="max-width:440px">
+      <div class="dialog-accent"></div>
+      <div class="dialog-head">
+        <div class="dialog-hic" data-i="folder"></div>
+        <h3 id="bulkMoveTitle">انتقال به دسته</h3>
+      </div>
+      <div class="dialog-body"><p id="bulkMoveDesc" class="dim"></p><div id="bulkMoveList" class="bulk-list"></div></div>
+      <div class="dialog-foot"><span class="es-flex"></span><button id="bulkMoveCancelBtn" class="btn gh">انصراف</button></div>
+    </div>
+  </div>
 
-<script type="module" src="./app.js"></script>
+  <!-- مودال تنظیمات کتابخانه -->
+  <div id="libSettingsBack" class="oback" hidden>
+    <div class="dialog-modal" role="dialog" aria-modal="true" aria-label="تنظیمات کتابخانه" style="max-width:480px">
+      <div class="dialog-accent"></div>
+      <div class="dialog-head">
+        <div class="dialog-hic" data-i="library"></div>
+        <h3>تنظیمات کتابخانه</h3>
+        <button id="libSettingsClose" class="hbtn" aria-label="بستن"><span data-i="x"></span></button>
+      </div>
+      <div class="dialog-body">
+        <div class="st-row col">
+          <div class="st-row-head"><span class="st-l">نمایش</span></div>
+          <div class="pswitch" data-pref="libMode" role="radiogroup" aria-label="نمایش کتابخانه">
+            <button type="button" data-v="daily" role="radio">پیشنهاد روز</button>
+            <button type="button" data-v="manual" role="radio">فهرست کامل</button>
+          </div>
+          <p class="st-hint">«پیشنهاد روز» هر روز ۸ پرامپت تازه پیشنهاد می‌دهد؛ «فهرست کامل» همه را نشان می‌دهد.</p>
+        </div>
+      </div>
+    </div>
+  </div>
 
+  <!-- پیش‌نمایش پرامپت کتابخانه -->
+  <div id="libPreviewBack" class="oback" hidden>
+    <div class="dialog-modal lib-preview" role="dialog" aria-modal="true" aria-label="پیش‌نمایش پرامپت کتابخانه">
+      <div class="dialog-accent"></div>
+      <div class="dialog-head">
+        <div class="dialog-hic" data-i="library"></div>
+        <h3 id="libPreviewTitle">—</h3>
+        <button id="libPreviewX" class="hbtn" aria-label="بستن"><span data-i="x"></span></button>
+      </div>
+      <div class="dialog-body">
+        <p id="libPreviewMeta" class="dim"></p>
+        <div id="libPreviewBody" class="pv-render lib-pv"></div>
+      </div>
+      <div class="dialog-foot">
+        <span class="es-flex"></span>
+        <button id="libPreviewClose" class="btn gh">بستن</button>
+        <button id="libPreviewAdd" class="btn g"><span data-i="plus"></span>افزودن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- تغییرات نسخه -->
+  <div id="chlogBack" class="oback" hidden>
+    <div class="dialog-modal" role="dialog" aria-modal="true" aria-label="تغییرات نسخه">
+      <div class="dialog-accent"></div>
+      <div class="dialog-head">
+        <div class="dialog-hic" data-i="spark"></div>
+        <h3>چه چیزهایی تازه؟</h3>
+        <button id="chlogX" class="hbtn" aria-label="بستن"><span data-i="x"></span></button>
+      </div>
+      <div class="dialog-body"><div id="chlogList" class="chlog"></div></div>
+      <div class="dialog-foot"><span class="es-flex"></span><button id="chlogCloseBtn" class="btn g">فهمیدم</button></div>
+    </div>
+  </div>
+
+  <!-- منوی زمینه، تولتیپ، توست -->
+  <div id="gtip" class="gtip" role="tooltip" hidden></div>
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <div id="iosHint" class="ios-hint" role="status" hidden>
+    <span>برای نصب: اشتراک‌گذاری ← <b>Add to Home Screen</b></span>
+    <button id="iosHintClose" class="hbtn sm" aria-label="بستن"><span data-i="x"></span></button>
+  </div>
+
+  <input type="file" id="importFile" accept="application/json,.json" hidden />
+
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

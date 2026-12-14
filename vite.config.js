@@ -1,10 +1,35 @@
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import fs from "node:fs";
+import path from "node:path";
+
+function copyStaticAssets() {
+  return {
+    name: "copy-promptam-static-assets",
+    closeBundle() {
+      const root = process.cwd();
+      const dist = path.join(root, "dist");
+      if (!fs.existsSync(dist)) return;
+
+      for (const file of ["library.json", "manifest.json"]) {
+        const src = path.join(root, file);
+        if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dist, file));
+      }
+      for (const dir of ["icons", "wallpapers"]) {
+        const src = path.join(root, dir);
+        if (fs.existsSync(src)) {
+          fs.cpSync(src, path.join(dist, dir), { recursive: true });
+        }
+      }
+    },
+  };
+}
 
 export default defineConfig({
   server: {
-   host: true,   
-    port: 5173,
+    host: true,
+    port: 3000,
+    allowedHosts: true,
   },
   plugins: [
     VitePWA({
@@ -60,6 +85,7 @@ export default defineConfig({
         enabled: false,              // تو dev، SW فعال نباشه
       },
     }),
+    copyStaticAssets(),
   ],
   publicDir: "public",
   build: {

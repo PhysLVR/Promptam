@@ -8,9 +8,9 @@
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#070b16",
-  "theme_color": "#070b16",
+  "orientation": "any",
+  "background_color": "#0a0d14",
+  "theme_color": "#0a0d14",
   "categories": ["productivity", "utilities"],
   "prefer_related_applications": false,
   "icons": [

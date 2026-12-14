@@ -10,12 +10,12 @@ import {
   TAU, clamp, wrapAng, toRgb, rgba, makeCanvas, fit2d, watchSize, localPointer,
 } from "../shared/canvas.js";
 
-/* ═══════════════════════ ابزارها ═══════════════════════ */
+/* ═══════════════ ابزارها ═══════════════ */
 
 const N = 13;
 
 /* پروفایل بدن کوی (نسبت عرض در هر مهره):
-   پوزهٔ گردِ پهن → بیشینهٔ عرض ~۲۵٪ طول → ساقهٔ دم باریک */
+   پوزهٔ گرد پهن → بیشینه عرض ~۲۵٪ طول → ساقهٔ دم باریک */
 const PROFILE = new Float32Array([
   0.64, 0.92, 1.04, 1.10, 1.08, 1.02, 0.94,
   0.82, 0.68, 0.53, 0.39, 0.26, 0.17,
@@ -31,7 +31,6 @@ function mix(a, b, k) {
     Math.round(A[2] + (B[2] - A[2]) * k) + ")";
 }
 
-/* نویز مقدار نرم — فقط برای سرگردانیِ فرکانس‑پایین */
 function h2(x, y) {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return s - Math.floor(s);
@@ -54,9 +53,9 @@ function chaikin(src, sn, dst) {
     const j = i + 1 === sn ? 0 : i + 1;
     const ax = src[i * 2], ay = src[i * 2 + 1];
     const bx = src[j * 2], by = src[j * 2 + 1];
-    const dx = bx - ax, dy = by - ay;
-    dst[d++] = ax + dx * 0.25; dst[d++] = ay + dy * 0.25;
-    dst[d++] = ax + dx * 0.75; dst[d++] = ay + dy * 0.75;
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    dst[d++] = ax + (mx - ax) * 0.25; dst[d++] = ay + (my - ay) * 0.25;
+    dst[d++] = bx - (bx - mx) * 0.25; dst[d++] = by - (by - my) * 0.25;
   }
   return d >> 1;
 }
@@ -68,12 +67,12 @@ function pathFrom(g, pts, n) {
   g.closePath();
 }
 
-/* ═══════════════════════ ماهی ═══════════════════════ */
+/* ═══════════════ ماهی ═══════════════ */
 class Fish {
   constructor(x, y, size) {
     this.maxR = size;
     this.link = size * 1.02;
-    this.len = this.link * (N - 1);      /* طول بدن — مبنای شعاع چرخش */
+    this.len = this.link * (N - 1);
     this.jx = new Float32Array(N);
     this.jy = new Float32Array(N);
     this.ja = new Float32Array(N);
@@ -88,16 +87,24 @@ class Fish {
       this.jy[i] = y - Math.sin(this.head) * this.link * i;
     }
 
-    this.spd0 = size * (2.3 + Math.random() * 1.2);
-    this.spd = this.spd0 * 0.5;
+    this.spd0 = size * (2.8 + Math.random() * 0.9);
+    this.spd = this.spd0 * 0.65;
     this.wander = this.head;
     this.seed = Math.random() * 97;
     this.phase = Math.random() * TAU;
     this.boost = 0;
+    this.lastTurn = 0;            // نرم‌شدهٔ نرخ چرخش برای باله‌ها
 
-    /* ماشین حالت: ۰ = گشت‌زنی، ۱ = ایست‌وشنا (hover) */
+    /* ماشین حالت حرکتی: ۰ گشت‌زنی، ۱ ایست‌وشنا */
     this.mode = 0;
     this.modeT = 4 + Math.random() * 8;
+
+    /* ماشین حالت بلع */
+    this.gulp = 0;                // 0 none | 1 open | 2 snap | 3 swallow
+    this.gulpT = 0;
+    this.gulpFood = null;
+    this.gillBeat = 0;            // 0..1 ضربهٔ آبشش
+    this.mouthOpen = 0;
 
     this.raw = new Float32Array(256);
     this.bufA = new Float32Array(1024);
@@ -108,19 +115,18 @@ class Fish {
     this.buildPattern();
   }
 
-  /* ── الگوی کوی: سه سبک واقعی ── */
+  /* ── الگوی کوی: چهار سبک هنری اصیل (کوهاکو، بنی‌گوی، شوا، سانکه) ── */
   buildPattern() {
     const rand = Math.random;
     const P = [];
-
     const blob = (r0) => {
       const arr = [{ du: 0, dv: 0, dr: r0 }];
       const bn = 2 + (rand() * 3 | 0);
       for (let k = 0; k < bn; k++) {
         arr.push({
           du: (rand() - 0.5) * 0.14,
-          dv: (rand() - 0.5) * 0.45,
-          dr: r0 * (0.55 + rand() * 0.45),
+          dv: (rand() - 0.5) * 0.42,
+          dr: r0 * (0.58 + rand() * 0.42),
         });
       }
       return arr;
@@ -130,41 +136,48 @@ class Fish {
         P.push({
           color,
           u: umin + rand() * (umax - umin),
-          v: (rand() - 0.5) * 1.0,
+          v: (rand() - 0.5) * 0.95,
           blobs: blob(rmin + rand() * (rmax - rmin)),
         });
       }
     };
 
     const style = rand();
-    if (style < 0.42) {
-      /* کوهاکو: کرم + قرمز (گاهی سیاه، گاهی کلاه تانچو) */
+    if (style < 0.32) {
+      /* کوهاکو: سفید صدفی + لکه‌های قرمز لاکی */
       this.baseKey = "koiBase";
-      add("red", 2 + (rand() * 2 | 0), 0.20, 0.34, 0.10, 0.85);
-      if (rand() < 0.22) add("red", 1, 0.15, 0.19, -0.02, 0.06);
-      if (rand() < 0.5) add("black", 1, 0.08, 0.14, 0.20, 0.80);
-    } else if (style < 0.75) {
-      /* یامابوکی: طلایی + سیاه */
-      this.baseKey = "koiGold";
-      add("black", 2 + (rand() * 3 | 0), 0.14, 0.30, 0.08, 0.90);
-      if (rand() < 0.45) add("red", 1 + (rand() * 2 | 0), 0.16, 0.26, 0.15, 0.80);
+      this.finStyle = "pearl";
+      add("red", 2 + (rand() * 2 | 0), 0.22, 0.36, 0.08, 0.86);
+      if (rand() < 0.45) add("red", 1, 0.17, 0.23, 0.0, 0.08);
+    } else if (style < 0.56) {
+      /* بنی‌گوی: قرمز لاکی یکدست با خط پشتی روشن */
+      this.baseKey = "koiCrimson";
+      this.finStyle = "crimson";
+      if (rand() < 0.35) add("white", 1, 0.10, 0.16, 0.72, 0.90);
+    } else if (style < 0.80) {
+      /* شوا / سرمه‌ای-مشکی با پوزهٔ سفید و خال‌های قرمز کناری */
+      this.baseKey = "koiInk";
+      this.finStyle = "ink";
+      add("white", 1, 0.14, 0.22, -0.02, 0.09);
+      if (rand() < 0.65) add("red", 2, 0.11, 0.18, 0.28, 0.78);
     } else {
-      /* شووا: بدنهٔ تیره + کرم/قرمز */
-      this.baseKey = "koiBlack";
-      add("white", 2 + (rand() * 2 | 0), 0.18, 0.30, 0.05, 0.90);
-      add("red", 1 + (rand() * 2 | 0), 0.14, 0.24, 0.10, 0.85);
+      /* سانکه: سفید صدفی + قرمز لاکی + خال‌های جوهر مشکی */
+      this.baseKey = "koiBase";
+      this.finStyle = "pearl";
+      add("red", 2, 0.20, 0.32, 0.10, 0.82);
+      add("black", 2, 0.08, 0.14, 0.22, 0.84);
     }
     this.patches = P;
   }
 
   update(dt, W, H, px, py, pActive, foods, fishes, t) {
-    /* ── ۱) سرگردانی: نویز فرکانس‑پایین، بدون لرزش ── */
+    /* ── ۱) سرگردانی نرم ── */
     this.wander = wrapAng(this.wander +
       (vnoise(t * 0.055 + this.seed, this.seed * 0.37) - 0.5) * 2.0 * dt);
     let sx = Math.cos(this.wander);
     let sy = Math.sin(this.wander);
 
-    /* ── ۲) ماشین حالت: گشت / ایست‌وشنا ── */
+    /* ── ۲) ماشین حالت حرکت ── */
     this.modeT -= dt;
     if (this.modeT <= 0) {
       if (this.mode === 0) { this.mode = 1; this.modeT = 1.6 + Math.random() * 2.4; }
@@ -174,7 +187,7 @@ class Fish {
       this.mode = 0; this.modeT = 3 + Math.random() * 2;
     }
 
-    /* ── ۳) مرز: پیش‌بینی مسیر (look-ahead)، نه نیروی واکنشی ── */
+    /* ── ۳) مرز با پیش‌بینی مسیر ── */
     const m = Math.min(150, Math.min(W, H) * 0.20);
     const la = 1.6 + this.spd * 0.018;
     const fx = this.hx + Math.cos(this.head) * this.spd * la;
@@ -206,80 +219,113 @@ class Fish {
       }
     }
 
-    /* ── ۵) غذا: تعقیب سریع و پرتعهد ── */
+    /* ── ۵) غذا ── */
     let best = null, bd = Infinity;
     for (let i = 0; i < foods.length; i++) {
       const f = foods[i];
+      if (f.claimed && f.claimed !== this) continue;
       const dx = f.x - this.hx, dy = f.y - this.hy;
       const d2 = dx * dx + dy * dy;
       if (d2 < bd) { bd = d2; best = f; }
     }
-    const eatR = this.maxR * 2.6;
-    const chaseR = 640;
+    const chaseR = 660;
     let foodD = Infinity;
     if (best) {
       foodD = Math.sqrt(bd) || 1;
-      if (foodD < chaseR) {
-        /* وزن بالا + رشد نمایی با نزدیک شدن → هجوم سریع */
-        const w = 3.0 + 8.0 * Math.pow(1 - foodD / chaseR, 1.5);
+      if (foodD < chaseR && this.gulp === 0) {
+        const w = 3.0 + 6.5 * Math.pow(1 - foodD / chaseR, 1.4);
         sx += ((best.x - this.hx) / foodD) * w;
         sy += ((best.y - this.hy) / foodD) * w;
         if (this.mode === 1) { this.mode = 0; this.modeT = 6; }
-        /* بوست تهاجمی */
-        if (foodD < 180) this.boost = Math.max(this.boost, 1.35);
-        else if (foodD < 380) this.boost = Math.max(this.boost, 0.75);
-        else this.boost = Math.max(this.boost, 0.35);
-        /* شروع باز شدن دهان */
-        if (foodD < eatR * 3.2) this.eatT = 0.55;
+        if (foodD < 200) this.boost = Math.max(this.boost, 1.15);
+        else if (foodD < 420) this.boost = Math.max(this.boost, 0.75);
+        else this.boost = Math.max(this.boost, 0.40);
+
+        /* شروع بلع: نزدیک + رو به غذا */
+        const eatR = this.maxR * 2.15;
+        const hd = Math.cos(this.head) * (best.x - this.hx) + Math.sin(this.head) * (best.y - this.hy);
+        if (foodD < eatR && hd > foodD * 0.35) {
+          this.gulp = 1; this.gulpT = 0; this.gulpFood = best;
+          best.claimed = this;
+        }
       }
     }
 
-    /* ── ۶) جدایی اجتماعی (بر اساس مجموع اندازه‌ها) ── */
+    /* ── فیزیک بلع ── */
+    this.updateGulp(dt, foods);
+
+    /* ── ۶) جدایی اجتماعی نرم ── */
     for (let i = 0; i < fishes.length; i++) {
       const o = fishes[i];
       if (o === this) continue;
       const ax = this.hx - o.hx, ay = this.hy - o.hy;
       const d2 = ax * ax + ay * ay;
-      const R = this.maxR + o.maxR + 46;
+      const R = this.maxR + o.maxR + 48;
       if (d2 < R * R && d2 > 0.5) {
         const d = Math.sqrt(d2);
-        const w = (1 - d / R) * 2.4;
+        const w = (1 - d / R) * 3.8;
         sx += (ax / d) * w; sy += (ay / d) * w;
       }
     }
 
-    /* ── ۷) چرخش — هنگام تعقیب غذا سریع‌تر ── */
+    /* ── ۷) چرخش نرم و باوقار ── */
     const desired = Math.atan2(sy, sx);
     const da = wrapAng(desired - this.head);
     const chasing = foodD < chaseR;
-    const baseTurn = this.spd / (this.len * 0.42);
-    const turnCap = clamp(baseTurn * (chasing ? 2.6 : 1.0), 0.35, 8.0);
-    this.head = wrapAng(this.head + clamp(da, -turnCap * dt, turnCap * dt));
+    const baseTurn = this.spd / (this.len * 0.40);
+    const turnCap = clamp(baseTurn * (chasing ? 2.2 : 1.05), 0.45, 5.5);
+    const turnStep = clamp(da, -turnCap * dt, turnCap * dt);
+    this.head = wrapAng(this.head + turnStep);
+    /* نرخ چرخش نرم‌شده — برای حرکت پویا باله‌ها */
+    this.lastTurn += (turnStep / Math.max(dt, 1e-4) - this.lastTurn) * Math.min(1, dt * 6);
 
-    /* ── ۸) سرعت: شتاب نرم، ترمز کشیده، کند شدن در پیچ ── */
-    const turnSlow = 1 - 0.45 * Math.min(1, Math.abs(da) / 1.5);
-    const modeF = this.mode === 1 ? 0.16 : 1;
-    const target = this.spd0 * modeF * (1 + this.boost) * turnSlow;
-    const k = target < this.spd ? 1.6 : 3.0;
+    /* ── ۸) سرعت: شتاب متعادل + سر خوردن آرام در آب ── */
+    const turnSlow = 1 - 0.30 * Math.min(1, Math.abs(da) / 1.5);
+    const modeF = this.mode === 1 ? 0.30 : 1;
+    let target = this.spd0 * modeF * (1 + this.boost) * turnSlow;
+    if (this.gulp === 1) target *= 0.60;
+    else if (this.gulp === 2) target *= 1.25;
+    else if (this.gulp === 3) target *= 0.48;
+    const k = target < this.spd ? 1.5 : 3.8;
     this.spd += (target - this.spd) * Math.min(1, dt * k);
-    this.boost *= Math.exp(-dt * 1.7);
+    this.boost *= Math.exp(-dt * 1.6);
 
     this.hx += Math.cos(this.head) * this.spd * dt;
     this.hy += Math.sin(this.head) * this.spd * dt;
+
+    /* جلوگیری ملایم از روی هم افتادن کامل */
+    for (let i = 0; i < fishes.length; i++) {
+      const o = fishes[i];
+      if (o === this) continue;
+      const ax = this.hx - o.hx, ay = this.hy - o.hy;
+      const d2 = ax * ax + ay * ay;
+      const minD = (this.maxR + o.maxR) * 0.95;
+      if (d2 < minD * minD && d2 > 0.01) {
+        const d = Math.sqrt(d2);
+        const push = (minD - d) * 0.18;
+        this.hx += (ax / d) * push;
+        this.hy += (ay / d) * push;
+      }
+    }
+
     this.hx = clamp(this.hx, 24, Math.max(24, W - 24));
     this.hy = clamp(this.hy, 24, Math.max(24, H - 24));
 
-    /* ── ۹) ستون فقرات: موج حرکتی متناسب با سرعت ── */
-    const gait = clamp(this.spd / this.spd0, 0.12, 1.5);
-    this.phase += dt * (1.8 + gait * 4.2);
-    const amp = 0.05 + 0.13 * gait;
+    /* ── ۹) ستون فقرات: موج آرام و متناسب با سرعت ── */
+    const gait = clamp(this.spd / this.spd0, 0.20, 1.65);
+    this.phase += dt * (1.9 + gait * 3.8);
+    let amp = 0.055 + 0.13 * Math.min(gait, 1.45);
+    if (this.gulp === 3) {
+      const s = this.gulpT / 0.45;
+      amp *= 1 - 0.35 * Math.sin(s * Math.PI);
+    }
     this.ja[0] = this.head;
     this.jx[0] = this.hx;
     this.jy[0] = this.hy;
 
-    const kS = 1 - Math.exp(-dt * 14);
+    const kS = 1 - Math.exp(-dt * 15);
     for (let i = 1; i < N; i++) {
-      const env = 0.18 + 0.82 * Math.pow(i / (N - 1), 1.35);
+      const env = 0.16 + 0.84 * Math.pow(i / (N - 1), 1.32);
       const bend = Math.sin(this.phase - i * 0.55) * amp * env;
       this.ja[i] = wrapAng(this.ja[i] +
         wrapAng(this.ja[i - 1] + bend - this.ja[i]) * kS);
@@ -287,36 +333,81 @@ class Fish {
       this.jy[i] = this.jy[i - 1] - Math.sin(this.ja[i]) * this.link;
     }
 
-    /* ── ۱۰) دهان: باز/بسته با خوردن ── */
-    if (this.eatT > 0) this.eatT -= dt;
-    const eatN = clamp(this.eatT / 0.55, 0, 1);
-    this.mouthOpen = eatN > 0 ? clamp(eatN * 2.5, 0, 1) : 0;
+    /* ضربهٔ آبشش */
+    if (this.gillBeat > 0) this.gillBeat = Math.max(0, this.gillBeat - dt * 1.6);
+  }
+
+  /* ── ماشین حالت بلع: open → snap → swallow ── */
+  updateGulp(dt, foods) {
+    const R = this.maxR;
+    if (this.gulp === 0) {
+      /* دهان در حرکت عادی کمی نفس می‌کشد */
+      this.mouthOpen += (0.02 + 0.025 * Math.sin(this.phase * 0.9) - this.mouthOpen) * Math.min(1, dt * 4);
+      return;
+    }
+    this.gulpT += dt;
+    const f = this.gulpFood;
+
+    if (this.gulp === 1) {
+      /* باز شدن دهان + مکش */
+      const T = 0.30;
+      const p = clamp(this.gulpT / T, 0, 1);
+      this.mouthOpen = p * p * (3 - 2 * p);            /* ease */
+      if (f) {
+        const mx = this.jx[0] + Math.cos(this.ja[0]) * R * 1.15;
+        const my = this.jy[0] + Math.sin(this.ja[0]) * R * 1.15;
+        const pull = Math.min(1, dt * 9);
+        f.x += (mx - f.x) * pull;
+        f.y += (my - f.y) * pull;
+      }
+      if (this.gulpT >= T) { this.gulp = 2; this.gulpT = 0; }
+    } else if (this.gulp === 2) {
+      /* بسته شدن سریع — غذا گرقته می‌شود */
+      const T = 0.13;
+      const p = clamp(this.gulpT / T, 0, 1);
+      this.mouthOpen = 1 - p;
+      if (p >= 1) {
+        if (f && foods.includes(f)) {
+          const idx = foods.indexOf(f);
+          foods.splice(idx, 1);
+        }
+        this.gillBeat = 1;
+        this.gulp = 3; this.gulpT = 0;
+      }
+    } else if (this.gulp === 3) {
+      /* هضم: دهان بسته، آبشش دو ضربه */
+      const T = 0.5;
+      const p = clamp(this.gulpT / T, 0, 1);
+      this.mouthOpen = 0.04 * (1 - p);
+      if (p >= 1) {
+        this.gulp = 0; this.gulpT = 0; this.gulpFood = null;
+        this.boost = Math.max(this.boost, 0.3);
+      }
+    }
   }
 
   buildSil() {
     const raw = this.raw;
     let n = 0;
 
-    /* سرِ گرد با پوزهٔ پهن */
+    /* پوزهٔ تیزتر و هیدرودینامیک — کمی کشیده‌تر هنگام باز شدن دهان */
     const a0 = this.ja[0], r0 = this.jr[0];
     const cA = Math.cos(a0), sA = Math.sin(a0);
     const HEAD_STEPS = 6;
     for (let k = 0; k <= HEAD_STEPS; k++) {
       const phi = -Math.PI / 2 + (k / HEAD_STEPS) * Math.PI;
-      const fwd = Math.cos(phi) * 1.06;
-      const lat = Math.sin(phi);
+      const fwd = Math.cos(phi) * (1.06 + this.mouthOpen * 0.10);
+      const lat = Math.sin(phi) * (1 + this.mouthOpen * 0.05);
       raw[n++] = this.jx[0] + cA * r0 * fwd - sA * r0 * lat;
       raw[n++] = this.jy[0] + sA * r0 * fwd + cA * r0 * lat;
     }
 
-    /* ضلع A */
     for (let i = 1; i < N; i++) {
       const a = this.ja[i], r = this.jr[i];
       raw[n++] = this.jx[i] - Math.sin(a) * r;
       raw[n++] = this.jy[i] + Math.cos(a) * r;
     }
 
-    /* انتهای ساقهٔ دم — کلاهک گرد (قوس صحیح از ضلع A به ضلع B) */
     const aT = this.ja[N - 1], rT = this.jr[N - 1];
     const cT = Math.cos(aT), sT = Math.sin(aT);
     const TAIL_STEPS = 4;
@@ -327,7 +418,6 @@ class Fish {
       raw[n++] = this.jy[N - 1] + (-sT * cb + cT * sb) * rT * 1.05;
     }
 
-    /* ضلع B (برگشت) */
     for (let i = N - 1; i >= 1; i--) {
       const a = this.ja[i], r = this.jr[i];
       raw[n++] = this.jx[i] + Math.sin(a) * r;
@@ -344,7 +434,6 @@ class Fish {
     this.silN = sn;
   }
 
-  /* ── لکه‌های الگو، کلیپ‌شده به بدنه ── */
   drawPattern(g) {
     const P = this.patches;
     for (let pi = 0; pi < P.length; pi++) {
@@ -379,327 +468,458 @@ class Fish {
     }
   }
 
-  /* ── دمِ خطی و پهن (نمای از بالا): پهن‌تر از طول، بدون فرم قلب ── */
+  finPal() {
+    if (this.finStyle === "crimson") {
+      return {
+        fill: C.finRed, mem: C.memRed, edge: C.finEdgeRed, ray: C.finRayRed,
+      };
+    }
+    if (this.finStyle === "ink") {
+      return {
+        fill: C.finInk, mem: C.memInk, edge: C.finEdgeInk, ray: C.finRayInk,
+      };
+    }
+    return {
+      fill: C.fin, mem: C.membrane, edge: C.finEdge, ray: C.finRay,
+    };
+  }
+
+  /* ═══════════ دم دوشاخهٔ هنری و ظریف (الهام‌گرفته از نقاشی ژاپنی) ═══════════ */
   drawTail(g) {
     const R = this.maxR;
     const i = N - 1;
     const bx = this.jx[i], by = this.jy[i];
-    const sway = Math.sin(this.phase * 0.9 - 0.9) * 0.22;
-    const a = this.ja[i] + Math.PI + sway;
-    const c = Math.cos(a), s = Math.sin(a);
-    const nx = -s, ny = c;
+    const baseA = this.ja[i] + Math.PI;
+    const fp = this.finPal();
 
-    const r0 = R * 0.30;
-    /* از نمای بالا: عرض عمود >> طول محوری */
-    const L = R * 1.05;
-    const Wd = R * 1.95;
+    const gait = clamp(this.spd / this.spd0, 0.15, 1.5);
+    const wave = Math.sin(this.phase * 1.0 - 1.8) * (0.18 + 0.18 * gait);
+    const midA = baseA + wave;
+    const L = R * 2.35;
+    const spread = 0.44 + 0.08 * Math.sin(this.phase * 0.6);
 
-    const X = (f, l) => bx + c * f + nx * l;
-    const Y = (f, l) => by + s * f + ny * l;
+    const mx = bx + Math.cos(midA) * L * 0.54;
+    const my = by + Math.sin(midA) * L * 0.54;
+
+    const topA = midA - spread;
+    const botA = midA + spread;
+    const tx = bx + Math.cos(topA) * L;
+    const ty = by + Math.sin(topA) * L;
+    const btx = bx + Math.cos(botA) * L;
+    const bty = by + Math.sin(botA) * L;
+
+    const nbx = -Math.sin(baseA), nby = Math.cos(baseA);
+    const sw = R * 0.18;
+
+    const c1x = bx + Math.cos(midA - spread * 0.72) * L * 0.52;
+    const c1y = by + Math.sin(midA - spread * 0.72) * L * 0.52;
+    const c2x = bx + Math.cos(midA + spread * 0.72) * L * 0.52;
+    const c2y = by + Math.sin(midA + spread * 0.72) * L * 0.52;
+
+    const notchX = mx + Math.cos(midA) * L * 0.08;
+    const notchY = my + Math.sin(midA) * L * 0.08;
 
     g.beginPath();
-    g.moveTo(X(0, r0), Y(0, r0));
-    /* لوب بالا */
+    g.moveTo(bx - nbx * sw, by - nby * sw);
+    g.quadraticCurveTo(c1x, c1y, tx, ty);
     g.quadraticCurveTo(
-      X(L * 0.25, Wd * 0.85), Y(L * 0.25, Wd * 0.85),
-      X(L * 0.72, Wd * 0.98), Y(L * 0.72, Wd * 0.98)
+      (tx + notchX) * 0.5 + Math.cos(topA) * R * 0.14,
+      (ty + notchY) * 0.5 + Math.sin(topA) * R * 0.14,
+      notchX, notchY
     );
     g.quadraticCurveTo(
-      X(L * 1.05, Wd * 0.78), Y(L * 1.05, Wd * 0.78),
-      X(L * 0.98, Wd * 0.40), Y(L * 0.98, Wd * 0.40)
+      (btx + notchX) * 0.5 + Math.cos(botA) * R * 0.14,
+      (bty + notchY) * 0.5 + Math.sin(botA) * R * 0.14,
+      btx, bty
     );
-    /* شکاف با کفِ گرد — از یک لوب نرم به لوب دیگر */
-    g.quadraticCurveTo(
-      X(L * 0.56, Wd * 0.14), Y(L * 0.56, Wd * 0.14),
-      X(L * 0.52, 0), Y(L * 0.52, 0)
-    );
-    g.quadraticCurveTo(
-      X(L * 0.56, -Wd * 0.14), Y(L * 0.56, -Wd * 0.14),
-      X(L * 0.98, -Wd * 0.40), Y(L * 0.98, -Wd * 0.40)
-    );
-    g.quadraticCurveTo(
-      X(L * 1.05, -Wd * 0.78), Y(L * 1.05, -Wd * 0.78),
-      X(L * 0.72, -Wd * 0.98), Y(L * 0.72, -Wd * 0.98)
-    );
-    g.quadraticCurveTo(
-      X(L * 0.25, -Wd * 0.85), Y(L * 0.25, -Wd * 0.85),
-      X(0, -r0), Y(0, -r0)
-    );
-    g.quadraticCurveTo(X(R * 0.16, 0), Y(R * 0.16, 0), X(0, r0), Y(0, r0));
+    g.quadraticCurveTo(c2x, c2y, bx + nbx * sw, by + nby * sw);
     g.closePath();
 
-    g.fillStyle = C.fin;
+    g.fillStyle = fp.fill;
     g.fill();
-    g.strokeStyle = C.finEdge;
-    g.lineWidth = Math.max(1.1, R * 0.065);
+    g.strokeStyle = fp.edge;
+    g.lineWidth = Math.max(0.8, R * 0.04);
     g.stroke();
 
+    /* رگه‌های ظریف دم در هر دو شاخه */
     g.save();
     g.clip();
-    g.strokeStyle = C.finRay;
-    g.lineWidth = Math.max(0.5, R * 0.022);
-    for (let k = -3; k <= 3; k++) {
-      const l = k * 0.30;
+    g.strokeStyle = fp.ray;
+    g.lineWidth = Math.max(0.45, R * 0.018);
+    const RAYS = 7;
+    for (let k = 0; k < RAYS; k++) {
+      const u = k / (RAYS - 1) * 2 - 1;
+      const ra = midA + u * spread * 0.9;
+      const rl = L * (0.68 + 0.32 * Math.abs(u));
       g.beginPath();
-      g.moveTo(X(R * 0.10, l * r0 * 1.7), Y(R * 0.10, l * r0 * 1.7));
+      g.moveTo(bx, by);
       g.quadraticCurveTo(
-        X(L * 0.40, l * Wd * 0.58), Y(L * 0.40, l * Wd * 0.58),
-        X(L * 0.92, l * Wd * 0.90), Y(L * 0.92, l * Wd * 0.90)
+        bx + Math.cos(midA + u * spread * 0.45) * rl * 0.5,
+        by + Math.sin(midA + u * spread * 0.45) * rl * 0.5,
+        bx + Math.cos(ra) * rl,
+        by + Math.sin(ra) * rl
       );
       g.stroke();
     }
     g.restore();
   }
 
-  /* ── چهار بالهٔ کناری: یک جفت سینه‌ای (نزدیک سر) + یک جفت لگنی (نزدیک دم) ── */
+  /* ═══════════ باله‌های کناری — خم‌شده به سمت بدن با پاروزنی پویا ═══════════
+     زاویهٔ پایه رو به عقب (هم‌راستا با بدن) است، نه ۹۰ درجه ثابت؛
+     با هر موج شنا باله باز و جمع می‌شود و در سرعت بالا جمع‌تر می‌ماند. */
   drawSideFins(g) {
     const R = this.maxR;
+    const fp = this.finPal();
     const specs = [
-      { idx: 2, size: 1.00, flapAmp: 0.28, flapOff: 0.0 },   /* سینه‌ای — یک‌چهارم ابتدایی */
-      { idx: 9, size: 0.80, flapAmp: 0.20, flapOff: 1.6 },   /* لگنی — یک‌چهارم انتهایی */
+      { idx: 2, size: 1.00, spread: 0.68, sweep: 2.40, off: 0.0 },   /* سینه‌ای */
+      { idx: 9, size: 0.76, spread: 0.56, sweep: 2.50, off: 1.8 },   /* لگنی */
     ];
+    const gait = clamp(this.spd / this.spd0, 0.20, 1.65);
+    const turnN = clamp(this.lastTurn / 2.2, -1, 1);
 
     for (let si = 0; si < specs.length; si++) {
       const sp = specs[si];
       const idx = sp.idx;
       const a = this.ja[idx];
-      const bx = this.jx[idx], by = this.jy[idx];
+      const jx = this.jx[idx], jy = this.jy[idx];
       const r = this.jr[idx];
+      const nxA = -Math.sin(a), nyA = Math.cos(a);
 
       for (let side = -1; side <= 1; side += 2) {
-        const fl = Math.sin(
-          this.phase * 0.85 + (side > 0 ? 0 : 1.2) + sp.flapOff
-        ) * sp.flapAmp;
+        /* پایهٔ باله: چسبیده به پهلوی بدن */
+        const bxs = jx - Math.cos(a) * r * 0.16 + nxA * side * r * 0.72;
+        const bys = jy - Math.sin(a) * r * 0.16 + nyA * side * r * 0.72;
 
-        g.save();
-        g.translate(bx, by);
-        g.rotate(a + fl);
+        /* پاروزنی نرم و متعادل رو به عقب (همیشه خمیده به سمت بدن) */
+        const waveBase = this.phase * 0.85 + sp.off + (side > 0 ? 0 : 0.75);
+        const scull = Math.sin(waveBase) + 0.22 * Math.sin(2 * waveBase);
+        const swing = (0.18 + 0.10 * clamp(gait, 0.25, 1.4)) * scull;
+        const speedTuck = clamp((gait - 0.85) * 0.20, 0, 0.20);
+        const turnK = clamp(side * turnN, -1, 1);
 
-        const L = R * 1.85 * sp.size;
-        const w = R * 0.58 * sp.size;
-        const y0 = side * r * 0.22;
+        const centerA = a + side * (sp.sweep + speedTuck + swing - turnK * 0.16);
+        const extend = 1 + turnK * 0.14 - clamp((gait - 1.05) * 0.08, 0, 0.10);
+        const L = R * 2.48 * sp.size * extend;
 
+        const RAYS = 8;
+        const tips = [];
+        const quads = [];
+
+        for (let k = 0; k < RAYS; k++) {
+          const u = k / (RAYS - 1);
+          const t = u - 0.5;
+          const flap = Math.sin(waveBase - u * 1.2) * 0.10 * (0.4 + Math.min(gait, 1.4) * 0.5);
+          const rayA = centerA + side * sp.spread * t + flap * side;
+          /* لبهٔ جلویی کشیده‌تر، لبهٔ عقبی کوتاه‌تر و چسبیده به بدن */
+          const profile = 0.40 + 0.64 * Math.sin(Math.pow(u, 0.62) * Math.PI);
+          const rayL = L * profile;
+          /* انحنای رو به عقب در نوک باله */
+          const tipBend = rayA + side * (0.14 + u * 0.08);
+          const ex = bxs + Math.cos(rayA) * rayL * 0.55 + Math.cos(tipBend) * rayL * 0.45;
+          const ey = bys + Math.sin(rayA) * rayL * 0.55 + Math.sin(tipBend) * rayL * 0.45;
+          tips.push([ex, ey]);
+          quads.push([
+            bxs + Math.cos(rayA) * rayL * 0.52,
+            bys + Math.sin(rayA) * rayL * 0.52,
+            ex, ey
+          ]);
+        }
+
+        /* پردهٔ نازک بین رشته‌ها */
         g.beginPath();
-        g.moveTo(R * 0.50 * sp.size, y0 + side * w * 0.55);
+        g.moveTo(bxs, bys);
         g.quadraticCurveTo(
-          R * 0.40 * sp.size,
-          y0 + side * (r * 0.22 + L * 0.62),
-          -R * 0.30 * sp.size,
-          y0 + side * (r * 0.22 + L)
+          (bxs + tips[0][0]) / 2 + Math.cos(centerA - side * 0.35) * L * 0.10,
+          (bys + tips[0][1]) / 2 + Math.sin(centerA - side * 0.35) * L * 0.10,
+          tips[0][0], tips[0][1]
         );
+        for (let k = 1; k < RAYS; k++) {
+          const midx = (tips[k - 1][0] + tips[k][0]) / 2;
+          const midy = (tips[k - 1][1] + tips[k][1]) / 2;
+          g.quadraticCurveTo(midx, midy, tips[k][0], tips[k][1]);
+        }
         g.quadraticCurveTo(
-          -R * 0.55 * sp.size,
-          y0 + side * (r * 0.22 + L * 0.55),
-          -R * 0.52 * sp.size,
-          y0 + side * w * 0.38
-        );
-        g.quadraticCurveTo(
-          -R * 0.02 * sp.size,
-          y0 + side * r * 0.10,
-          R * 0.50 * sp.size,
-          y0 + side * w * 0.55
+          (bxs + tips[RAYS - 1][0]) / 2 - Math.cos(a) * L * 0.08,
+          (bys + tips[RAYS - 1][1]) / 2 - Math.sin(a) * L * 0.08,
+          bxs, bys
         );
         g.closePath();
-
-        g.fillStyle = C.fin;
+        g.fillStyle = fp.mem;
         g.fill();
-        g.strokeStyle = C.finEdge;
-        g.lineWidth = Math.max(1.0, R * 0.058);
-        g.stroke();
 
-        g.save();
-        g.clip();
-        g.strokeStyle = C.finRay;
-        g.lineWidth = Math.max(0.45, R * 0.02);
-        for (let k = -2; k <= 2; k++) {
+        /* رشته‌های مویی */
+        g.strokeStyle = fp.ray;
+        g.lineWidth = Math.max(0.5, R * 0.020);
+        g.lineCap = "round";
+        for (let k = 0; k < RAYS; k++) {
           g.beginPath();
-          g.moveTo(
-            R * 0.20 * sp.size,
-            y0 + side * (r * 0.30 + w * 0.12 * (k + 2))
-          );
-          g.quadraticCurveTo(
-            -R * 0.08 * sp.size,
-            y0 + side * (r * 0.24 + L * 0.48 * (1 + k * 0.10)),
-            -R * 0.28 * sp.size,
-            y0 + side * (r * 0.22 + L * (0.72 + k * 0.09))
-          );
+          g.moveTo(bxs, bys);
+          g.quadraticCurveTo(quads[k][0], quads[k][1], quads[k][2], quads[k][3]);
           g.stroke();
         }
-        g.restore();
-        g.restore();
+
+        /* لبهٔ نرم پرده */
+        g.strokeStyle = fp.edge;
+        g.lineWidth = Math.max(0.7, R * 0.03);
+        g.beginPath();
+        g.moveTo(bxs, bys);
+        g.quadraticCurveTo(
+          (bxs + tips[0][0]) / 2 + Math.cos(centerA - side * 0.35) * L * 0.10,
+          (bys + tips[0][1]) / 2 + Math.sin(centerA - side * 0.35) * L * 0.10,
+          tips[0][0], tips[0][1]
+        );
+        for (let k = 1; k < RAYS; k++) {
+          const midx = (tips[k - 1][0] + tips[k][0]) / 2;
+          const midy = (tips[k - 1][1] + tips[k][1]) / 2;
+          g.quadraticCurveTo(midx, midy, tips[k][0], tips[k][1]);
+        }
+        g.stroke();
       }
     }
   }
 
-  /* ── بالهٔ پشتی: از نمای بالا فقط یک نوار باریک روی ستونِ بدن.
-     (کوی نهنگ نیست — بالهٔ پشتی‌اش بلند و باریک است، نه بالِ کناری) ── */
+  /* ── بالهٔ پشتی: نوار ابریشمی ظریف با کنتراست و موج ملایم غوطه‌وری در آب ── */
   drawDorsalFin(g) {
     const R = this.maxR;
     const i0 = 3, i1 = 9;
     const len = i1 - i0;
-
-    /* نیم‌عرضِ جانبی خیلی کوچک — این نوار روی بدن می‌خوابد */
-    const halfW = 0.22;
-    /* جابه‌جایی کوچک به یک سمت برای طبیعی‌بودن */
-    const bias = 0.06;
+    const halfW = 0.125;
 
     const top = [];
     const bot = [];
+    const crest = [];
     for (let i = i0; i <= i1; i++) {
       const u = (i - i0) / len;
       const a = this.ja[i];
       const nx = -Math.sin(a), ny = Math.cos(a);
       const jx = this.jx[i], jy = this.jy[i];
-      /* پروفایل باریک: از دو سر نزدیک صفر، در میانه بیشینه */
-      const bump = Math.pow(Math.sin(u * Math.PI), 0.75);
+      const bump = Math.pow(Math.sin(u * Math.PI), 0.85);
       const h = R * halfW * bump;
-      top.push([jx + nx * (h + R * bias * bump), jy + ny * (h + R * bias * bump)]);
-      bot.push([jx - nx * (h - R * bias * bump), jy - ny * (h - R * bias * bump)]);
+      /* موج لطیف غوطه‌وری باله در جریان آب */
+      const drift = Math.sin(this.phase * 0.78 - u * 3.1) * R * 0.13 * Math.sin(u * Math.PI);
+      crest.push([jx + nx * drift, jy + ny * drift]);
+      top.push([jx + nx * (drift + h), jy + ny * (drift + h)]);
+      bot.push([jx + nx * (drift - h), jy + ny * (drift - h)]);
     }
 
-    /* پر کردن */
-    g.beginPath();
-    g.moveTo(top[0][0], top[0][1]);
-    for (let k = 1; k < top.length; k++) g.lineTo(top[k][0], top[k][1]);
-    for (let k = bot.length - 1; k >= 0; k--) g.lineTo(bot[k][0], bot[k][1]);
-    g.closePath();
-
-    g.fillStyle = C.fin;
-    g.globalAlpha = 0.55;
-    g.fill();
-    g.globalAlpha = 1;
-
-    /* شعاع‌های عرضی — خط‌های کوتاه عمود بر ستون */
-    g.save();
-    g.clip();
-    g.strokeStyle = C.finRay;
-    g.lineWidth = Math.max(0.6, R * 0.035);
-    g.lineCap = "round";
-    for (let i = i0; i <= i1; i++) {
-      const u = (i - i0) / len;
-      const a = this.ja[i];
-      const nx = -Math.sin(a), ny = Math.cos(a);
-      const jx = this.jx[i], jy = this.jy[i];
-      const bump = Math.pow(Math.sin(u * Math.PI), 0.75);
-      const h = R * halfW * bump;
-      if (h < 0.8) continue;
+    const traceSmooth = () => {
       g.beginPath();
-      g.moveTo(jx + nx * (h + R * bias * bump), jy + ny * (h + R * bias * bump));
-      g.lineTo(jx - nx * (h - R * bias * bump), jy - ny * (h - R * bias * bump));
+      g.moveTo(top[0][0], top[0][1]);
+      for (let k = 1; k < top.length; k++) {
+        const p0 = top[k - 1], p1 = top[k];
+        g.quadraticCurveTo(p0[0], p0[1], (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5);
+      }
+      const last = top[top.length - 1];
+      g.lineTo(last[0], last[1]);
+      for (let k = bot.length - 1; k >= 1; k--) {
+        const p0 = bot[k], p1 = bot[k - 1];
+        g.quadraticCurveTo(p0[0], p0[1], (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5);
+      }
+      g.lineTo(bot[0][0], bot[0][1]);
+      g.closePath();
+    };
+
+    const memCol = this.finStyle === "crimson"
+      ? "rgba(255,232,222,0.42)"
+      : this.finStyle === "ink"
+        ? "rgba(195,210,228,0.34)"
+        : "rgba(155,164,178,0.32)";
+    const rayCol = this.finStyle === "crimson"
+      ? "rgba(110,18,16,0.32)"
+      : this.finStyle === "ink"
+        ? "rgba(220,232,246,0.30)"
+        : "rgba(70,76,88,0.34)";
+    const crestCol = this.finStyle === "crimson"
+      ? "rgba(255,248,238,0.82)"
+      : this.finStyle === "ink"
+        ? "rgba(232,240,250,0.78)"
+        : "rgba(255,255,255,0.78)";
+
+    /* سایهٔ نرم زیر باله برای عمق‌دهی روی بدنه */
+    g.save();
+    g.translate(R * 0.06, R * 0.08);
+    traceSmooth();
+    g.fillStyle = "rgba(0,0,0,0.14)";
+    g.fill();
+    g.restore();
+
+    traceSmooth();
+    g.fillStyle = memCol;
+    g.fill();
+    g.strokeStyle = rayCol;
+    g.lineWidth = Math.max(0.55, R * 0.022);
+    g.stroke();
+
+    /* رگه‌های خیلی ظریف مایل به عقب */
+    g.save();
+    traceSmooth();
+    g.clip();
+    g.strokeStyle = rayCol;
+    g.lineWidth = Math.max(0.45, R * 0.016);
+    g.lineCap = "round";
+    for (let i = i0 + 1; i < i1; i++) {
+      const idx = i - i0;
+      const a = this.ja[i];
+      const bx = this.jx[i], by = this.jy[i];
+      const cx = crest[idx][0] - Math.cos(a) * R * 0.16;
+      const cy = crest[idx][1] - Math.sin(a) * R * 0.16;
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.lineTo(cx, cy);
       g.stroke();
     }
     g.restore();
 
-    /* خط دور */
+    /* خط تاج ظریف و درخشان باله */
     g.beginPath();
-    g.moveTo(top[0][0], top[0][1]);
-    for (let k = 1; k < top.length; k++) g.lineTo(top[k][0], top[k][1]);
-    for (let k = bot.length - 1; k >= 0; k--) g.lineTo(bot[k][0], bot[k][1]);
-    g.closePath();
-    g.strokeStyle = C.finEdge;
-    g.lineWidth = Math.max(1.0, R * 0.055);
+    g.moveTo(crest[0][0], crest[0][1]);
+    for (let k = 1; k < crest.length; k++) {
+      const p0 = crest[k - 1], p1 = crest[k];
+      g.quadraticCurveTo(p0[0], p0[1], (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5);
+    }
+    g.strokeStyle = crestCol;
+    g.lineWidth = Math.max(0.85, R * 0.042);
+    g.lineCap = "round";
     g.stroke();
   }
 
-  /* ── دهان: از نمای بالا تقریباً دیده نمی‌شود — فقط یک برجستگی نرم
-     در لبهٔ جلویی سر که با خوردن کمی جلو می‌آید و کمی پهن‌تر می‌شود.
-     رنگش هم‌خانوادهٔ بدن است، نه یک سوراخ. ── */
+  /* ═══════════ دهان — نه لب؛ یک منفذ کوچک زیرین ═══════════
+     بسته: خط نازک محو در لبهٔ جلو. باز: بیضی تیرهٔ واقعی. */
   drawMouth(g) {
     const R = this.maxR;
     const a0 = this.ja[0];
     const cA = Math.cos(a0), sA = Math.sin(a0);
     const hx = this.jx[0], hy = this.jy[0];
     const r0 = this.jr[0];
-    const open = this.mouthOpen;
+    const open = clamp(this.mouthOpen, 0, 1);
 
-    /* مرکز، درست روی لبهٔ جلویی سر — نه بیرون‌زده، نه داخل */
-    const fwd = r0 * (1.02 + open * 0.10);
+    const fwd = r0 * (0.99 + open * 0.10);
     const cx = hx + cA * fwd;
     const cy = hy + sA * fwd;
-
-    /* پایه کوچک؛ با خوردن کمی پهن‌تر و کمی جلوتر */
-    const halfW = r0 * (0.26 + open * 0.26);
-    const depth = r0 * (0.10 + open * 0.16);
 
     g.save();
     g.translate(cx, cy);
     g.rotate(a0);
 
-    /* بیضی کوچک، کشیده در جهت عرض سر */
-    g.beginPath();
-    g.ellipse(0, 0, depth, halfW, 0, 0, TAU);
-    g.fillStyle = C.mouth;
-    g.fill();
-
-    /* با خوردن، یک ته‌رنگ کمی تیره‌تر (مثل حفرهٔ زیر لب) اضافه می‌شود */
-    if (open > 0.05) {
+    if (open < 0.22) {
+      /* بسته: فقط یک سایهٔ نازک درون لبهٔ سر */
       g.beginPath();
-      g.ellipse(0, 0, depth * 0.55, halfW * 0.60, 0, 0, TAU);
-      g.fillStyle = C.mouthOpen;
+      g.ellipse(0, 0, r0 * 0.085, r0 * 0.16, 0, 0, TAU);
+      g.fillStyle = C.mouthLine;
       g.fill();
+    } else {
+      /* باز: حفرهٔ واقعی — لبه هم‌خانوادهٔ بدن */
+      const w = r0 * (0.12 + open * 0.26);
+      const h = r0 * (0.09 + open * 0.22);
+      g.beginPath();
+      g.ellipse(0, 0, w, h, 0, 0, TAU);
+      g.fillStyle = C.mouthRim;
+      g.fill();
+      if (open > 0.3) {
+        g.beginPath();
+        g.ellipse(0, 0, w * 0.58, h * 0.58, 0, 0, TAU);
+        g.fillStyle = C.mouthCavity;
+        g.fill();
+      }
     }
-
-    /* یک چینِ نرم روی لب — مثل خط دهانِ بسته که با خوردن کمی پررنگ‌تر می‌شود */
-    g.beginPath();
-    g.moveTo(-depth * 0.85, 0);
-    g.quadraticCurveTo(0, -halfW * 0.85, depth * 0.55, 0);
-    g.quadraticCurveTo(0, halfW * 0.85, -depth * 0.85, 0);
-    g.closePath();
-    g.strokeStyle = C.mouthCrease;
-    g.lineWidth = Math.max(0.6, R * 0.03);
-    g.lineCap = "round";
-    g.stroke();
-
     g.restore();
   }
 
-  /* ── سر: فقط چشم و آبشش (بدون سبیلک) ── */
+  /* ── سر: سبیل‌های ظریف، چشم‌های هماهنگ و آبشش ── */
   drawHead(g) {
     const R = this.maxR;
 
-    const t = 0.32;
+    /* ۱) سبیل‌های ظریف کوی (دو جفت کوتاه و لطیف در طرفین پوزه) */
+    const a0 = this.ja[0], r0 = this.jr[0];
+    const c0 = Math.cos(a0), s0 = Math.sin(a0);
+    const nx0 = -s0, ny0 = c0;
+    const barbelCol = this.finStyle === "crimson"
+      ? "rgba(245,195,180,0.78)"
+      : this.finStyle === "ink"
+        ? "rgba(218,226,236,0.78)"
+        : "rgba(244,234,214,0.82)";
+    g.strokeStyle = barbelCol;
+    g.lineWidth = Math.max(0.65, R * 0.034);
+    g.lineCap = "round";
+    for (let side = -1; side <= 1; side += 2) {
+      const sway = Math.sin(this.phase * 0.9 + side * 0.6) * 0.09;
+      const bx = this.jx[0] + c0 * r0 * 0.86 + nx0 * side * r0 * 0.44;
+      const by = this.jy[0] + s0 * r0 * 0.86 + ny0 * side * r0 * 0.44;
+      const ba = a0 + side * (1.15 + sway);
+      const bLen = R * 0.46;
+      const cx = bx + Math.cos(ba - side * 0.25) * bLen * 0.52;
+      const cy = by + Math.sin(ba - side * 0.25) * bLen * 0.52;
+      const ex = bx + Math.cos(ba + side * 0.28) * bLen;
+      const ey = by + Math.sin(ba + side * 0.28) * bLen;
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.quadraticCurveTo(cx, cy, ex, ey);
+      g.stroke();
+    }
+
+    /* ۲) چشم‌های بیضیِ کناری هماهنگ با پالت ماهی */
+    const t = 0.28;
     const px = this.jx[0] * (1 - t) + this.jx[1] * t;
     const py = this.jy[0] * (1 - t) + this.jy[1] * t;
     const pa = Math.atan2(this.jy[1] - this.jy[0], this.jx[1] - this.jx[0]);
     const nx = -Math.sin(pa), ny = Math.cos(pa);
     const rr = this.jr[0] * (1 - t) + this.jr[1] * t;
-    const er = R * 0.15;
+    const erX = R * 0.145;
+    const erY = R * 0.095;
+    const ringCol = this.finStyle === "crimson"
+      ? "rgba(245,205,190,0.85)"
+      : this.finStyle === "ink"
+        ? "rgba(215,224,235,0.88)"
+        : "rgba(214,178,108,0.88)";
 
     for (let side = -1; side <= 1; side += 2) {
-      const ex = px + nx * side * rr * 0.66;
-      const ey = py + ny * side * rr * 0.66;
+      const ex = px + nx * side * rr * 0.82;
+      const ey = py + ny * side * rr * 0.82;
+      const ea = pa + side * 0.12;
+
+      g.save();
+      g.translate(ex, ey);
+      g.rotate(ea);
 
       g.beginPath();
-      g.arc(ex, ey, er, 0, TAU);
-      g.fillStyle = C.eyeRing;
+      g.ellipse(0, 0, erX, erY, 0, 0, TAU);
+      g.fillStyle = ringCol;
       g.fill();
+
       g.beginPath();
-      g.arc(ex, ey, er * 0.60, 0, TAU);
+      g.ellipse(0, side * erY * 0.08, erX * 0.70, erY * 0.68, 0, 0, TAU);
       g.fillStyle = C.eye;
       g.fill();
+
       g.beginPath();
-      g.arc(ex - er * 0.26, ey - er * 0.26, er * 0.26, 0, TAU);
-      g.fillStyle = "rgba(255,255,255,0.85)";
+      g.arc(erX * 0.24, -side * erY * 0.18, erY * 0.24, 0, TAU);
+      g.fillStyle = "rgba(255,255,255,0.82)";
       g.fill();
+
+      g.restore();
     }
 
-    /* آبشش */
+    /* آبشش — هنگام هضم پررنگ‌تر و جلو‌عقب */
     const ga = this.ja[2];
     const gfx = Math.cos(ga), gfy = Math.sin(ga);
     const gnx = -Math.sin(ga), gny = Math.cos(ga);
     const gr = this.jr[2];
-    g.strokeStyle = C.gill;
-    g.lineWidth = Math.max(0.8, R * 0.05);
+    const beat = this.gillBeat;
+    const push = Math.sin(beat * Math.PI * 2) * 0.10 * beat;
+    g.strokeStyle = beat > 0.05
+      ? rgbaMix(C.gillStrong, beat * 0.8)
+      : C.gill;
+    g.lineWidth = Math.max(0.8, R * (0.05 + beat * 0.03));
     g.lineCap = "round";
     for (let side = -1; side <= 1; side += 2) {
       g.beginPath();
-      g.moveTo(this.jx[2] + gfx * gr * 0.55 + gnx * side * gr * 0.92,
-               this.jy[2] + gfy * gr * 0.55 + gny * side * gr * 0.92);
+      g.moveTo(this.jx[2] + gfx * gr * (0.55 + push) + gnx * side * gr * 0.92,
+               this.jy[2] + gfy * gr * (0.55 + push) + gny * side * gr * 0.92);
       g.quadraticCurveTo(
         this.jx[2] + gnx * side * gr * 0.95,
         this.jy[2] + gny * side * gr * 0.95,
-        this.jx[2] - gfx * gr * 0.48 + gnx * side * gr * 0.62,
-        this.jy[2] - gfy * gr * 0.48 + gny * side * gr * 0.62);
+        this.jx[2] - gfx * gr * (0.48 - push) + gnx * side * gr * 0.62,
+        this.jy[2] - gfy * gr * (0.48 - push) + gny * side * gr * 0.62);
       g.stroke();
     }
   }
@@ -720,10 +940,10 @@ class Fish {
     /* ۱) دم — پشت بدنه */
     this.drawTail(g);
 
-    /* ۲) باله‌های کناری (۴ عدد) — زیر بدنه */
+    /* ۲) باله‌های کناری — زیر بدنه */
     this.drawSideFins(g);
 
-    /* ۳) بدنه: زمینه + الگو + حجم */
+    /* ۳) بدنه */
     g.save();
     pathFrom(g, s, n);
     g.clip();
@@ -733,33 +953,47 @@ class Fish {
 
     this.drawPattern(g);
 
-    /* سایهٔ لبه — بسیار سبک، فقط کمی عمق زیر پوست */
+    /* پولک‌های ظریف و کم‌رنگ پشت بدن */
+    g.strokeStyle = this.finStyle === "pearl" ? C.scaleLight : C.scaleDark;
+    g.lineWidth = Math.max(0.6, this.maxR * 0.032);
+    for (let i = 2; i <= 9; i++) {
+      const a = this.ja[i];
+      const r = this.jr[i] * 0.62;
+      const nx = -Math.sin(a), ny = Math.cos(a);
+      for (let row = -1; row <= 1; row++) {
+        const ox = this.jx[i] + nx * row * r * 0.46;
+        const oy = this.jy[i] + ny * row * r * 0.46;
+        g.beginPath();
+        g.arc(ox, oy, this.maxR * 0.19, a - 0.95, a + 0.95);
+        g.stroke();
+      }
+    }
+
     pathFrom(g, s, n);
     g.strokeStyle = C.rimShade;
     g.lineWidth = this.maxR * 0.34;
     g.stroke();
 
-    /* برجستگی ستون فقرات — خیلی محو، بدون افکت حجم‌دهیِ نقاشی‌گونه */
     g.beginPath();
-    g.moveTo(this.jx[0], this.jy[0]);
-    for (let i = 1; i < N; i++) g.lineTo(this.jx[i], this.jy[i]);
+    g.moveTo(this.jx[1], this.jy[1]);
+    for (let i = 2; i < N - 1; i++) g.lineTo(this.jx[i], this.jy[i]);
     g.lineCap = "round";
     g.strokeStyle = C.spineHi;
-    g.lineWidth = this.maxR * 0.5;
+    g.lineWidth = this.maxR * 0.11;
     g.stroke();
 
     g.restore();
 
-    /* ۳.۵) بالهٔ پشتی — نازک، روی ستون */
+    /* ۳.۵) بالهٔ پشتی */
     this.drawDorsalFin(g);
 
-    /* خط دور توپر و پررنگ — مثل طرح وکتور مرجع */
+    /* خط دور — ملایم‌تر از قبل تا کارتونی نشود */
     pathFrom(g, s, n);
     g.strokeStyle = C.outline;
-    g.lineWidth = Math.max(1.4, this.maxR * 0.09);
+    g.lineWidth = Math.max(1.2, this.maxR * 0.075);
     g.stroke();
 
-    /* ۴) دهان — جلوی سر */
+    /* ۴) دهان */
     this.drawMouth(g);
 
     /* ۵) چشم و آبشش */
@@ -767,7 +1001,17 @@ class Fish {
   }
 }
 
-/* ═══════════════════════ والپیپر ═══════════════════════ */
+/* کمکی: رنگ با آلفای اضافه */
+function rgbaMix(color, k) {
+  /* رنگ rgba(…) یا rgb(…) را با آلفای k ترکیب می‌کند */
+  const m = color.match(/rgba?\(([^)]+)\)/);
+  if (!m) return color;
+  const parts = m[1].split(",").map((x) => x.trim());
+  const base = parts.slice(0, 3).join(",");
+  return `rgba(${base},${Math.min(1, (+parts[3] || 1) * k + k)})`;
+}
+
+/* ═══════════════ والپیپر ═══════════════ */
 
 export default {
   meta: {
@@ -818,24 +1062,43 @@ export default {
         petalDeep: mix(pal.ros, pal.vio, 0.40),
         pollen: pal.amb,
 
-        fin: dark ? "rgba(240,235,220,0.82)" : "rgba(255,252,244,0.90)",
-        finEdge: dark ? "rgba(10,12,18,0.80)" : "rgba(20,22,32,0.78)",
-        finRay: dark ? "rgba(15,17,24,0.42)" : "rgba(30,32,44,0.36)",
-        outline: dark ? "rgba(8,10,16,0.88)" : "rgba(18,20,30,0.82)",
-        rimShade: rgba(pal.deep, dark ? 0.07 : 0.05),
-        spineHi: "rgba(255,255,255,0.08)",
-        eye: "#171923",
-        eyeRing: dark ? "#b98d3e" : "#caa14e",
-        gill: rgba(pal.deep, dark ? 0.30 : 0.22),
-        /* دهان: فقط یک درجه تیره‌تر از زمینهٔ بدن — مثل سایهٔ لب */
-        mouth: dark ? "#d9cfb8" : "#e4dac2",
-        mouthCrease: dark ? "rgba(80,60,45,0.42)" : "rgba(95,75,55,0.35)",
-        mouthOpen: dark ? "#b8a68a" : "#c8b598",
-        koiBase: dark ? "#efe7d2" : "#f6efdc",
-        koiGold: dark ? "#e8cf96" : "#f2d9a0",
-        koiRed: dark ? "#e8622a" : "#ef6a28",
-        koiBlack: dark ? "#1d1f28" : "#232630",
-        shadow: dark ? "rgba(2,6,16,0.32)" : "rgba(40,60,110,0.16)",
+        /* پرده‌ها و رشته‌ها (سه پالت اختصاصی برای سفید، قرمز و مشکی) */
+        fin: dark ? "rgba(244,238,224,0.84)" : "rgba(255,252,244,0.90)",
+        membrane: dark ? "rgba(244,238,224,0.52)" : "rgba(255,252,244,0.62)",
+        finRed: dark ? "rgba(182,42,36,0.88)" : "rgba(194,46,38,0.86)",
+        memRed: dark ? "rgba(182,42,36,0.72)" : "rgba(194,46,38,0.72)",
+        finEdgeRed: dark ? "rgba(110,18,16,0.65)" : "rgba(130,22,18,0.55)",
+        finRayRed: dark ? "rgba(255,220,210,0.28)" : "rgba(255,230,220,0.34)",
+        finInk: dark ? "rgba(38,48,62,0.86)" : "rgba(42,52,68,0.86)",
+        memInk: dark ? "rgba(38,48,62,0.74)" : "rgba(42,52,68,0.74)",
+        finEdgeInk: dark ? "rgba(205,218,232,0.40)" : "rgba(20,26,34,0.48)",
+        finRayInk: dark ? "rgba(210,224,240,0.22)" : "rgba(220,232,245,0.28)",
+        membraneDorsal: dark ? "rgba(235,228,212,0.22)" : "rgba(246,240,226,0.26)",
+        finRayDorsal: dark ? "rgba(20,22,30,0.14)" : "rgba(30,34,46,0.12)",
+        finStrand: dark ? "rgba(24,26,34,0.42)" : "rgba(36,40,52,0.36)",
+        finEdge: dark ? "rgba(10,12,18,0.52)" : "rgba(20,22,32,0.45)",
+        finEdgeSoft: dark ? "rgba(10,12,18,0.34)" : "rgba(20,22,32,0.30)",
+        finRay: dark ? "rgba(15,17,24,0.28)" : "rgba(30,32,44,0.24)",
+        outline: dark ? "rgba(8,10,16,0.72)" : "rgba(18,20,30,0.62)",
+        rimShade: rgba(pal.deep, dark ? 0.08 : 0.06),
+        spineHi: "rgba(255,255,255,0.14)",
+        spineLuminous: "rgba(255,248,232,0.34)",
+        scaleLight: "rgba(120,108,92,0.13)",
+        scaleDark: "rgba(255,250,240,0.14)",
+        eye: "#14161f",
+        eyeRing: dark ? "#c99b44" : "#d4a84f",
+        gill: rgba(pal.deep, dark ? 0.26 : 0.20),
+        gillStrong: "rgba(30,40,55,0.50)",
+        /* دهان: منفذ — نه لب */
+        mouthLine: dark ? "rgba(120,95,70,0.30)" : "rgba(130,105,78,0.26)",
+        mouthRim: dark ? "#cdbfa4" : "#d8caa9",
+        mouthCavity: dark ? "#4a3d30" : "#584a3a",
+        koiBase: dark ? "#f0e8d6" : "#f7f1e3",
+        koiCrimson: dark ? "#b92a24" : "#c63028",
+        koiInk: dark ? "#222c38" : "#283442",
+        koiRed: dark ? "#bd2e26" : "#c8342a",
+        koiBlack: dark ? "#1c222c" : "#222935",
+        shadow: dark ? "rgba(2,6,16,0.34)" : "rgba(40,60,110,0.18)",
         food: pal.amb,
         foodGlow: rgba(pal.amb, 0.55),
         ripple: dark ? pal.cyn : pal.blu,
@@ -858,7 +1121,7 @@ export default {
       b.fillRect(0, 0, S, S);
     }
 
-    /* ---------- حوض (یک‌بار) ---------- */
+    /* ---------- حوض ---------- */
     function bakePond() {
       if (!W || !H) return;
       if (!pondCv) pondCv = document.createElement("canvas");
@@ -966,7 +1229,7 @@ export default {
       if (!fishes.length) buildFish();
     }
 
-    /* ---------- رندر ---------- */
+    /* ---------- رندر تزئین ---------- */
     function drawPad(g2, p2, tt) {
       const bob = Math.sin(tt * 0.5 + p2.ph) * 2.2;
       g2.save();
@@ -1076,23 +1339,12 @@ export default {
         fishes[i].update(dt, W, H, ptr.x, ptr.y, pActive, foods, fishes, t);
       }
 
+      /* عمر غذا — فقط غذاهای ادعا‌نشده */
       for (let i = foods.length - 1; i >= 0; i--) {
         const f = foods[i];
         f.t += dt;
         if (f.t > f.life) { foods.splice(i, 1); continue; }
-        for (let k = 0; k < fishes.length; k++) {
-          const fi = fishes[k];
-          const dx = fi.hx - f.x, dy = fi.hy - f.y;
-          const rr = fi.maxR * 1.3 + 8;
-          if (dx * dx + dy * dy < rr * rr) {
-            foods.splice(i, 1);
-            fi.boost = 0.85;
-            if (ripples.length < 26) {
-              ripples.push({ x: f.x, y: f.y, t: 0, life: 1.9 });
-            }
-            break;
-          }
-        }
+        /* خوردن بر عهدهٔ ماشین بلع ماهی است */
       }
 
       for (let i = ripples.length - 1; i >= 0; i--) {
