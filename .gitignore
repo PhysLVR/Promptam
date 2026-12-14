@@ -77,5 +77,4 @@ ENV/
 .eslintcache
 .stylelintcache
 *.tsbuildinfo
-aggregate.config.json
-Code_Combiner.py
+scripts/
