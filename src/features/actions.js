@@ -80,13 +80,35 @@ export function deleteWithUndo(id, { onDone } = {}) {
   });
 }
 
+const AI_ICON_BASE = `${import.meta.env?.BASE_URL || "/Promptam/"}icons/ai/`;
+const AI_LOGOS = {
+  chatgpt:    { logo: `${AI_ICON_BASE}chatgpt.png`,    mono: true },
+  claude:     { logo: `${AI_ICON_BASE}claude.png`,     mono: false },
+  perplexity: { logo: `${AI_ICON_BASE}perplexity.png`, mono: true },
+  grok:       { logo: `${AI_ICON_BASE}grok.png`,       mono: true },
+  gemini:     { logo: `${AI_ICON_BASE}gemini.png`,     mono: false },
+  deepseek:   { logo: `${AI_ICON_BASE}deepseek.png`,   mono: false },
+  copilot:    { logo: `${AI_ICON_BASE}copilot.png`,    mono: false },
+  qwen:       { logo: `${AI_ICON_BASE}qwen.png`,       mono: false },
+};
+
+/* نشانک لوگو یا حروف اختصاری سرویس هوش مصنوعی */
+export function aiBadgeHtml(t) {
+  if (!t) return "";
+  const info = AI_LOGOS[t.id];
+  if (info?.logo) {
+    return `<span class="ai-ico${info.mono ? " mono" : ""}" style="--ai-c:${t.color}" aria-hidden="true"><img src="${info.logo}" alt="" loading="lazy" decoding="async" /></span>`;
+  }
+  return `<span class="ai-ico fallback" style="--ai-c:${t.color}" aria-hidden="true">${t.abbr}</span>`;
+}
+
 /* منوی ارسال به هوش مصنوعی */
 export function renderAiMenu(menuEl, onSelect) {
-  menuEl.innerHTML = AI_TARGETS.map((t) => `
-    <button type="button" class="ai-item" role="menuitem" data-ai="${t.id}">
-      <b style="background:${t.color}">${t.abbr}</b>
-      <span>${t.name}</span>
-      ${t.noPrefill ? `<span class="ai-tag">کپی</span>` : `<span class="ai-tag">پیش‌پر</span>`}
+  menuEl.innerHTML = AI_TARGETS.map((t, i) => `
+    <button type="button" class="ai-item" role="menuitem" data-ai="${t.id}" style="--ai-c:${t.color};--i:${i}">
+      ${aiBadgeHtml(t)}
+      <span class="ai-name">${t.name}</span>
+      ${t.noPrefill ? `<span class="ai-tag">کپی</span>` : `<span class="ai-tag prefill">پیش‌پر</span>`}
     </button>`).join("");
   menuEl.onclick = (e) => {
     const btn = e.target.closest("[data-ai]");

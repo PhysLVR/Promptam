@@ -49,6 +49,7 @@
           <input id="searchIn" type="search" autocomplete="off" spellcheck="false"
                  placeholder="جست‌وجو یا فرمان…  ( / )" role="combobox" aria-expanded="false"
                  aria-controls="searchRes" aria-label="جست‌وجوی پرامپت" />
+          <button type="button" id="searchClear" class="search-clear" aria-label="پاک کردن جست‌وجو" hidden><span data-i="x"></span></button>
           <kbd>/</kbd>
           <div id="searchRes" class="search-res" role="listbox" hidden></div>
         </div>
@@ -93,7 +94,10 @@
             </button>
             <div class="cselect-menu" id="sortSelMenu" role="listbox" hidden></div>
           </div>
-          <button id="sortDirBtn" class="hbtn sm" aria-label="ترتیب صعودی/نزولی" data-tip="تغییر ترتیب"><span data-i="arrow-down"></span></button>
+          <div id="sortDirSeg" class="sort-dir-seg" role="group" aria-label="ترتیب صعودی و نزولی">
+            <button type="button" class="sort-dir-btn" data-dir="desc" data-tip="نزولی" aria-label="مرتب‌سازی نزولی"><span data-i="arrow-down"></span></button>
+            <button type="button" class="sort-dir-btn" data-dir="asc" data-tip="صعودی" aria-label="مرتب‌سازی صعودی"><span data-i="arrow-up"></span></button>
+          </div>
         </div>
       </div>
 

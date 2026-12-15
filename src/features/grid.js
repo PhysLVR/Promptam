@@ -1,12 +1,12 @@
 /* ═══ شبکهٔ کارت‌ها + چیپ دسته‌ها + انتخاب گروهی + منوی زمینه ═══ */
 import { $, $$, esc, norm, faNum, fmtNum, relTime, debounce, uid, extractVars } from "../core/utils.js";
 import { DATA, commit, catById, CAT_COLORS, restoreFromTrash, onDataChange } from "../core/store.js";
-import { PREFS, setPref } from "../core/prefs.js";
+import { PREFS, setPref, AI_TARGETS } from "../core/prefs.js";
 import { toast, toastWithUndo } from "../core/toast.js";
 import { SFX } from "../core/sfx.js";
 import { uiConfirm, openBackdrop, closeBackdrop } from "../core/dialogs.js";
 import { icon } from "../core/icons.js";
-import { requestCopy, deleteWithUndo } from "./actions.js";
+import { requestCopy, deleteWithUndo, aiBadgeHtml } from "./actions.js";
 import { openPreview } from "./preview.js";
 import { openEditor } from "../editor/editor.js";
 
@@ -273,9 +273,9 @@ function openAiMenuForCard(card, id) {
   aiFloat.className = "ctx-menu";
   aiFloat.innerHTML = `
     <div class="ctx-label">ارسال به…</div>
-    ${["chatgpt", "claude", "perplexity", "grok", "gemini"].map((x) => {
-      const t = { chatgpt: ["ChatGPT", "G", "#10a37f"], claude: ["Claude", "Cl", "#d97757"], perplexity: ["Perplexity", "P", "#20808d"], grok: ["Grok", "X", "#1f2937"], gemini: ["Gemini", "Ge", "#4285f4"] }[x];
-      return `<button type="button" class="ctx-item" data-ai="${x}"><b style="width:22px;height:22px;border-radius:50%;background:${t[2]};color:#fff;display:grid;place-items:center;font-size:.62rem">${t[1]}</b>${t[0]}</button>`;
+    ${["chatgpt", "claude", "perplexity", "grok", "gemini", "deepseek", "copilot", "qwen"].map((x) => {
+      const t = AI_TARGETS.find((a) => a.id === x);
+      return t ? `<button type="button" class="ctx-item ai-ctx-item" data-ai="${t.id}" style="--ai-c:${t.color}">${aiBadgeHtml(t)}<span>${t.name}</span></button>` : "";
     }).join("")}`;
   document.body.appendChild(aiFloat);
   const r = card.getBoundingClientRect();
@@ -318,9 +318,9 @@ export function openCtxMenu(x, y, id, anchorCard) {
     <div class="ctx-sep"></div>
     <div class="ctx-label">ارسال به…</div>
     <div class="ctx-row">
-      ${["chatgpt", "claude", "perplexity", "grok", "gemini"].map((k) => {
-        const t = { chatgpt: ["ChatGPT", "G", "#10a37f"], claude: ["Claude", "Cl", "#d97757"], perplexity: ["Perplexity", "P", "#20808d"], grok: ["Grok", "X", "#1f2937"], gemini: ["Gemini", "Ge", "#4285f4"] }[k];
-        return `<button type="button" class="ctx-ai" data-ai="${k}"><b style="background:${t[2]}">${t[1]}</b>${t[0]}</button>`;
+      ${["chatgpt", "claude", "perplexity", "grok", "gemini", "deepseek", "copilot", "qwen"].map((k) => {
+        const t = AI_TARGETS.find((a) => a.id === k);
+        return t ? `<button type="button" class="ctx-ai" data-ai="${t.id}" style="--ai-c:${t.color}" title="${t.name}" aria-label="${t.name}">${aiBadgeHtml(t)}</button>` : "";
       }).join("")}
     </div>
     <div class="ctx-sep"></div>
@@ -490,7 +490,7 @@ export function initSortSelect() {
   const sel = $("#sortSel");
   const btn = sel.querySelector(".cselect-btn");
   const menu = $("#sortSelMenu");
-  const dirBtn = $("#sortDirBtn");
+  const dirSeg = $("#sortDirSeg");
 
   const render = () => {
     menu.innerHTML = SORTS.map((s) => `
@@ -499,8 +499,11 @@ export function initSortSelect() {
         <span class="ck">${icon("check")}</span>
       </button>`).join("");
     $("#sortSelLabel").textContent = (SORTS.find((s) => s.v === PREFS.sort) || SORTS[0]).l;
-    const dirIcon = PREFS.sortDir === "asc" ? "arrowUp" : "arrowDown";
-    dirBtn.innerHTML = icon(dirIcon);
+    dirSeg?.querySelectorAll(".sort-dir-btn").forEach((b) => {
+      const on = b.dataset.dir === PREFS.sortDir;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
   };
 
   btn.addEventListener("click", () => {
@@ -520,8 +523,10 @@ export function initSortSelect() {
     render();
     renderGrid();
   });
-  dirBtn.addEventListener("click", () => {
-    setPref("sortDir", PREFS.sortDir === "asc" ? "desc" : "asc");
+  dirSeg?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-dir]");
+    if (!b || b.dataset.dir === PREFS.sortDir) return;
+    setPref("sortDir", b.dataset.dir);
     SFX.play("tick");
     render();
     renderGrid();

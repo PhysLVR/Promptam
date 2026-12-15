@@ -1,6 +1,7 @@
 /* ═══ تنظیمات — کشو + ناوبری + همهٔ ویوها ═══ */
 import { $, $$, esc, fmtNum, faNum, fmtBytes, clamp, relTime } from "../core/utils.js";
 import { PREFS, setPref, PREF_DEFAULTS, SKIN_DEFS, ACCENT_DEFS, AI_TARGETS, loadPrefs } from "../core/prefs.js";
+import { aiBadgeHtml } from "../features/actions.js";
 import { DATA, commit, catById, CAT_COLORS, DEFAULT_CATEGORIES } from "../core/store.js";
 import { applyPrefs } from "../core/apply.js";
 import { toast } from "../core/toast.js";
@@ -57,7 +58,7 @@ const CHANGELOG = [
 /* ── سازنده‌های ردیف و گروه ── */
 function seg(pref, opts, { wrap = false } = {}) {
   return `<div class="seg ${wrap ? "wrap" : ""}" data-pref="${pref}" role="radiogroup">
-    ${opts.map((o) => `<button type="button" data-v="${esc(o.v)}" ${o.disabled ? "disabled" : ""}>${o.ic ? icon(o.ic) : ""}<span>${esc(o.l)}</span></button>`).join("")}
+    ${opts.map((o) => `<button type="button" data-v="${esc(o.v)}" ${o.color ? `style="--ai-c:${o.color}"` : ""} ${o.disabled ? "disabled" : ""}>${o.badge || (o.ic ? icon(o.ic) : "")}<span>${esc(o.l)}</span></button>`).join("")}
   </div>`;
 }
 function bool(pref) {
@@ -222,7 +223,7 @@ function viewEditor() {
         { v: "", l: "بدون دسته" },
         ...DATA.categories.map((c) => ({ v: c.id, l: c.name })),
       ], { wrap: true }))}
-      ${colRow("سرویس پیش‌فرض ارسال", seg("aiDefault", AI_TARGETS.map((t) => ({ v: t.id, l: t.name })), { wrap: true }))}
+      ${colRow("سرویس پیش‌فرض ارسال", seg("aiDefault", AI_TARGETS.map((t) => ({ v: t.id, l: t.name, badge: aiBadgeHtml(t), color: t.color })), { wrap: true }))}
     `)}
   </div>`;
 }

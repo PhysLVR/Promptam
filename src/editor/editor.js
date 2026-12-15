@@ -15,6 +15,140 @@ export let editMode = "rich";
 let opened = false;
 let saving = false;
 
+/* ── تاریخچه Undo / Redo ── */
+const MAX_HIST = 120;
+let hist = [];
+let histIdx = -1;
+let histTimer = 0;
+let isRestoring = false;
+
+function getRichCaretRange() {
+  const root = $("#richEd");
+  const sel = window.getSelection();
+  if (!root || !sel || sel.rangeCount === 0 || !root.contains(sel.anchorNode)) return null;
+  const r = sel.getRangeAt(0);
+  const measure = (container, offset) => {
+    const pre = document.createRange();
+    pre.selectNodeContents(root);
+    pre.setEnd(container, offset);
+    return pre.toString().length;
+  };
+  try {
+    return { s: measure(r.startContainer, r.startOffset), e: measure(r.endContainer, r.endOffset) };
+  } catch {
+    return null;
+  }
+}
+
+function setRichCaretRange(pos) {
+  const root = $("#richEd");
+  if (!root || !pos) return;
+  const resolve = (targetOffset) => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let cur = 0;
+    let lastNode = null;
+    while (w.nextNode()) {
+      const n = w.currentNode;
+      lastNode = n;
+      const len = n.nodeValue.length;
+      if (cur + len >= targetOffset) return [n, targetOffset - cur];
+      cur += len;
+    }
+    if (lastNode) return [lastNode, lastNode.nodeValue.length];
+    return [root, 0];
+  };
+  try {
+    const [sn, so] = resolve(pos.s);
+    const [en, eo] = resolve(pos.e);
+    const r = document.createRange();
+    r.setStart(sn, so);
+    r.setEnd(en, eo);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+  } catch { /* noop */ }
+}
+
+function captureSnap() {
+  if (editMode === "code") {
+    const ta = $("#pContent");
+    return { mode: "code", content: ta.value, s: ta.selectionStart ?? 0, e: ta.selectionEnd ?? 0 };
+  }
+  const rich = $("#richEd");
+  return { mode: "rich", content: getRichMarkdown(), html: rich.innerHTML, caret: getRichCaretRange() };
+}
+
+export function recordHist(immediate = false) {
+  if (isRestoring) return;
+  clearTimeout(histTimer);
+  if (!immediate) {
+    histTimer = setTimeout(() => recordHist(true), 320);
+    return;
+  }
+  const snap = captureSnap();
+  const prev = hist[histIdx];
+  if (prev && prev.mode === snap.mode && prev.content === snap.content && (snap.mode === "code" || prev.html === snap.html)) {
+    return;
+  }
+  if (histIdx < hist.length - 1) hist = hist.slice(0, histIdx + 1);
+  hist.push(snap);
+  if (hist.length > MAX_HIST) hist.shift();
+  histIdx = hist.length - 1;
+}
+
+export function flushHist() {
+  if (histTimer) { clearTimeout(histTimer); histTimer = 0; recordHist(true); }
+}
+
+function applyHist(snap) {
+  if (!snap) return;
+  isRestoring = true;
+  clearTimeout(histTimer);
+  histTimer = 0;
+  if (snap.mode === editMode) {
+    if (editMode === "code") {
+      const ta = $("#pContent");
+      ta.value = snap.content;
+      ta.focus();
+      ta.selectionStart = snap.s;
+      ta.selectionEnd = snap.e;
+      refreshGutter();
+    } else {
+      const rich = $("#richEd");
+      rich.innerHTML = snap.html;
+      rich.classList.toggle("is-empty", !rich.textContent.trim());
+      rich.focus();
+      setRichCaretRange(snap.caret);
+    }
+  } else if (editMode === "code") {
+    setCodeContent(snap.content);
+    focusCode("end");
+  } else {
+    setRichContent(snap.content);
+    focusRich("end");
+  }
+  updateStats();
+  isRestoring = false;
+}
+
+export function undoEditor() {
+  flushHist();
+  if (histIdx <= 0) return false;
+  histIdx--;
+  applyHist(hist[histIdx]);
+  SFX.play("tick");
+  return true;
+}
+
+export function redoEditor() {
+  flushHist();
+  if (histIdx >= hist.length - 1) return false;
+  histIdx++;
+  applyHist(hist[histIdx]);
+  SFX.play("tick");
+  return true;
+}
+
 export function openEditor(id) {
   editId = id || null;
   const p = editId ? getPrompt(editId) : null;
@@ -34,6 +168,10 @@ export function openEditor(id) {
   const md = p ? p.content : "";
   if (editMode === "rich") setRichContent(md);
   else setCodeContent(md);
+  hist = [];
+  histIdx = -1;
+  clearTimeout(histTimer);
+  recordHist(true);
   updateStats();
 
   /* ریل مشخصات باز */
@@ -69,12 +207,14 @@ export function getContent() {
 }
 export function switchMode(mode) {
   if (mode === editMode) return;
+  flushHist();
   const md = getContent();
   editMode = mode;
   setPref("editorMode", mode);
   applyModeUI();
   if (mode === "rich") setRichContent(md);
   else setCodeContent(md);
+  recordHist(true);
   updateStats();
   SFX.play("tick");
   setTimeout(() => { (mode === "rich" ? focusRich : focusCode)("end"); }, 60);
@@ -135,6 +275,7 @@ export async function editorClipboardCommand(action) {
       if (!text) { toast("متنی برای کات نیست", "warn"); return; }
       const ok = await writeClip(text);
       if (!ok) { toast("کات انجام نشد", "err"); return; }
+      flushHist();
       if (hasSel) {
         ta.setRangeText("", s, e, "start");
       } else {
@@ -143,6 +284,7 @@ export async function editorClipboardCommand(action) {
       ta.dispatchEvent(new Event("input", { bubbles: true }));
       ta.focus();
       refreshGutter();
+      recordHist(true);
       updateStats();
       SFX.play("tick");
       toast(hasSel ? "بخش انتخاب‌شده کات شد" : "کل متن کات شد");
@@ -159,15 +301,12 @@ export async function editorClipboardCommand(action) {
         return;
       }
       if (!clip) { toast("کلیپ‌بورد خالی است", "warn"); return; }
-      if (hasSel) {
-        ta.setRangeText(clip, s, e, "end");
-      } else {
-        ta.value = clip;
-        ta.selectionStart = ta.selectionEnd = clip.length;
-      }
+      flushHist();
+      ta.setRangeText(clip, s, e, "end");
       ta.dispatchEvent(new Event("input", { bubbles: true }));
       ta.focus();
       refreshGutter();
+      recordHist(true);
       updateStats();
       SFX.play("copy");
       toast(hasSel ? "جای‌گذاری روی بخش انتخاب‌شده انجام شد" : "متن جای‌گذاری شد");
@@ -199,6 +338,7 @@ export async function editorClipboardCommand(action) {
     if (!text.trim()) { toast("متنی برای کات نیست", "warn"); return; }
     const ok = await writeClip(text);
     if (!ok) { toast("کات انجام نشد", "err"); return; }
+    flushHist();
     if (hasSel) {
       const range = sel.getRangeAt(0);
       range.deleteContents();
@@ -210,6 +350,7 @@ export async function editorClipboardCommand(action) {
       setRichContent("");
       focusRich("end");
     }
+    recordHist(true);
     updateStats();
     SFX.play("tick");
     toast(hasSel ? "بخش انتخاب‌شده کات شد" : "کل متن کات شد");
@@ -217,6 +358,9 @@ export async function editorClipboardCommand(action) {
   }
 
   if (action === "paste") {
+    const savedRange = (sel && sel.rangeCount > 0 && rich.contains(sel.anchorNode))
+      ? sel.getRangeAt(0).cloneRange()
+      : null;
     let clip = "";
     try {
       clip = await navigator.clipboard.readText();
@@ -226,21 +370,35 @@ export async function editorClipboardCommand(action) {
       return;
     }
     if (!clip) { toast("کلیپ‌بورد خالی است", "warn"); return; }
-    if (hasSel) {
+    flushHist();
+    if (savedRange) {
       rich.focus();
-      const range = sel.getRangeAt(0);
-      range.deleteContents();
+      if (!savedRange.collapsed) savedRange.deleteContents();
       const node = document.createTextNode(clip);
-      range.insertNode(node);
-      range.setStartAfter(node);
-      range.collapse(true);
+      savedRange.insertNode(node);
+      savedRange.setStartAfter(node);
+      savedRange.collapse(true);
       sel.removeAllRanges();
-      sel.addRange(range);
+      sel.addRange(savedRange);
       rich.dispatchEvent(new Event("input", { bubbles: true }));
-    } else {
+    } else if (!rich.textContent.trim()) {
       setRichContent(clip);
       focusRich("end");
+    } else {
+      focusRich("end");
+      const endSel = window.getSelection();
+      if (endSel && endSel.rangeCount > 0) {
+        const range = endSel.getRangeAt(0);
+        const node = document.createTextNode(clip);
+        range.insertNode(node);
+        range.setStartAfter(node);
+        range.collapse(true);
+        endSel.removeAllRanges();
+        endSel.addRange(range);
+        rich.dispatchEvent(new Event("input", { bubbles: true }));
+      }
     }
+    recordHist(true);
     updateStats();
     SFX.play("copy");
     toast(hasSel ? "جای‌گذاری روی بخش انتخاب‌شده انجام شد" : "متن جای‌گذاری شد");
@@ -334,9 +492,14 @@ function flashCode() {
 }
 
 /* ── رویدادها ── */
+function onEditorChange() {
+  updateStats();
+  recordHist(false);
+}
+
 export function initEditor() {
-  initRich(updateStats);
-  initCode(updateStats);
+  initRich(onEditorChange);
+  initCode(onEditorChange);
   buildCatMenu();
 
   $("#saveBtn").addEventListener("click", saveEditor);
@@ -392,6 +555,16 @@ export function initEditor() {
   document.addEventListener("keydown", (e) => {
     if ($("#editorBack").hidden) return;
     const mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.altKey) {
+      const t = e.target;
+      const inContent = t === $("#richEd") || t === $("#pContent") || $("#richEd").contains(t);
+      if (inContent) {
+        const isZ = e.code === "KeyZ" || (e.key && e.key.toLowerCase() === "z");
+        const isY = e.code === "KeyY" || (e.key && e.key.toLowerCase() === "y");
+        if (isZ && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); undoEditor(); return; }
+        if ((isZ && e.shiftKey) || (isY && !e.shiftKey)) { e.preventDefault(); e.stopPropagation(); redoEditor(); return; }
+      }
+    }
     if (mod && (e.key === "s" || e.key === "S")) { e.preventDefault(); saveEditor(); }
     else if (e.key === "Enter" && mod && e.altKey) { e.preventDefault(); saveEditor(); }
     else if (mod && (e.key === "/" || (e.shiftKey && e.key === "/"))) {
@@ -401,5 +574,5 @@ export function initEditor() {
         switchMode(editMode === "rich" ? "code" : "rich");
       }
     }
-  });
+  }, true);
 }

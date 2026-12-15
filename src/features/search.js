@@ -99,8 +99,29 @@ function hideResults() {
 export function initSearch() {
   const input = $("#searchIn");
   const wrap = $("#searchWrap");
+  const clearBtn = $("#searchClear");
+
+  const syncClear = () => {
+    const has = !!input.value;
+    if (clearBtn) clearBtn.hidden = !has;
+    wrap?.classList.toggle("has-val", has);
+  };
+  syncClear();
+
+  if (clearBtn) {
+    clearBtn.addEventListener("pointerdown", (e) => e.preventDefault());
+    clearBtn.addEventListener("click", () => {
+      input.value = "";
+      syncClear();
+      setQuery("");
+      renderResults("");
+      input.focus();
+      SFX.play("tick");
+    });
+  }
 
   input.addEventListener("input", () => {
+    syncClear();
     setQuery(input.value);
     renderResults(input.value);
   });

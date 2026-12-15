@@ -2,7 +2,7 @@
 import { $ } from "../core/utils.js";
 import { icon } from "../core/icons.js";
 import { richCmdInline, richCmdBlock, richCmdClear, richCmdVar } from "./rich.js";
-import { editMode, editorClipboardCommand } from "./editor.js";
+import { editMode, editorClipboardCommand, flushHist, recordHist } from "./editor.js";
 
 const BUTTONS = [
   { group: "block" },
@@ -118,7 +118,9 @@ export function initToolbar() {
     const b = e.target.closest("[data-tb]");
     if (!b) return;
     SFXClick();
+    flushHist();
     toolbarCommand(b.dataset.tb);
+    if (b.dataset.tb !== "var") recordHist(true);
   });
   function SFXClick() {
     import("../core/sfx.js").then(({ SFX }) => SFX.play("tick"));

@@ -143,6 +143,16 @@
   white-space: nowrap;
 }
 .seg button svg { width: 13px; height: 13px; }
+.seg button .ai-ico { width: 17px; height: 17px; border-radius: 5px; }
+.seg button[style*="--ai-c"]:hover {
+  color: var(--txt);
+  background: color-mix(in srgb, var(--ai-c) 10%, transparent);
+}
+.seg button[style*="--ai-c"]:hover .ai-ico img { transform: scale(1.14) rotate(-5deg); }
+.seg button[style*="--ai-c"].on {
+  background: color-mix(in srgb, var(--ai-c) 16%, var(--card2));
+  border-color: color-mix(in srgb, var(--ai-c) 42%, transparent);
+}
 .seg button:hover { color: var(--txt); }
 .seg button.on {
   background: var(--card2);
