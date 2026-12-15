@@ -493,10 +493,11 @@ class Fish {
     const fp = this.finPal();
 
     const gait = clamp(this.spd / this.spd0, 0.15, 1.5);
-    const wave = Math.sin(this.phase * 1.0 - 1.8) * (0.18 + 0.18 * gait);
+    const tailWavePhase = this.phase - (N - 1) * 0.55 - 0.35;
+    const wave = Math.sin(tailWavePhase) * (0.18 + 0.18 * gait);
     const midA = baseA + wave;
     const L = R * 2.35;
-    const spread = 0.44 + 0.08 * Math.sin(this.phase * 0.6);
+    const spread = 0.44 + 0.07 * Math.sin(tailWavePhase * 0.5);
 
     const mx = bx + Math.cos(midA) * L * 0.54;
     const my = by + Math.sin(midA) * L * 0.54;
@@ -571,8 +572,8 @@ class Fish {
     const R = this.maxR;
     const fp = this.finPal();
     const specs = [
-      { idx: 2, size: 1.00, spread: 0.68, sweep: 2.40, off: 0.0 },   /* سینه‌ای */
-      { idx: 9, size: 0.76, spread: 0.56, sweep: 2.50, off: 1.8 },   /* لگنی */
+      { idx: 2, size: 1.00, spread: 0.78, sweep: 2.38, isPelvic: false },   /* سینه‌ای */
+      { idx: 9, size: 0.62, spread: 0.38, sweep: 2.52, isPelvic: true },    /* لگنی (عقبی) */
     ];
     const gait = clamp(this.spd / this.spd0, 0.20, 1.65);
     const turnN = clamp(this.lastTurn / 2.2, -1, 1);
@@ -581,68 +582,105 @@ class Fish {
       const sp = specs[si];
       const idx = sp.idx;
       const a = this.ja[idx];
-      const jx = this.jx[idx], jy = this.jy[idx];
-      const r = this.jr[idx];
       const nxA = -Math.sin(a), nyA = Math.cos(a);
+      /* هم‌فاز با موج ستون فقرات و بالهٔ پشتی در همین مهره */
+      const spineWave = this.phase - idx * 0.55;
 
       for (let side = -1; side <= 1; side += 2) {
-        /* پایهٔ باله: چسبیده به پهلوی بدن */
-        const bxs = jx - Math.cos(a) * r * 0.16 + nxA * side * r * 0.72;
-        const bys = jy - Math.sin(a) * r * 0.16 + nyA * side * r * 0.72;
-
-        /* پاروزنی نرم و متعادل رو به عقب (همیشه خمیده به سمت بدن) */
-        const waveBase = this.phase * 0.85 + sp.off + (side > 0 ? 0 : 0.75);
-        const scull = Math.sin(waveBase) + 0.22 * Math.sin(2 * waveBase);
-        const swing = (0.18 + 0.10 * clamp(gait, 0.25, 1.4)) * scull;
+        let centerA, extend, waveBase, flapAmp, swayBias = 0;
         const speedTuck = clamp((gait - 0.85) * 0.20, 0, 0.20);
         const turnK = clamp(side * turnN, -1, 1);
 
-        const centerA = a + side * (sp.sweep + speedTuck + swing - turnK * 0.16);
-        const extend = 1 + turnK * 0.14 - clamp((gait - 1.05) * 0.08, 0, 0.10);
-        const L = R * 2.48 * sp.size * extend;
+        if (sp.isPelvic) {
+          /* باله‌های عقبی: هم‌گام با موج بالهٔ پشتی و ضربهٔ دم (مخالف هم در چپ و راست) */
+          waveBase = spineWave - 0.45;
+          const lateralSway = Math.sin(waveBase);
+          const sideSync = side * lateralSway;
+          const swing = (0.20 + 0.14 * clamp(gait, 0.25, 1.45)) * sideSync;
+          centerA = a + side * (sp.sweep + speedTuck - turnK * 0.14) + side * swing;
+          extend = 1 + turnK * 0.12 - sideSync * 0.10 - clamp((gait - 1.05) * 0.08, 0, 0.10);
+          flapAmp = 0.14 * (0.45 + Math.min(gait, 1.4) * 0.55);
+          swayBias = Math.sin(waveBase - 0.65) * (0.14 + 0.10 * clamp(gait, 0.25, 1.4));
+        } else {
+          /* باله‌های سینه‌ای: پاروزنی نرم و متعادل رو به عقب */
+          waveBase = spineWave + (side > 0 ? 0 : 0.65);
+          const scull = Math.sin(waveBase) + 0.22 * Math.sin(2 * waveBase);
+          const swing = (0.18 + 0.10 * clamp(gait, 0.25, 1.4)) * scull;
+          centerA = a + side * (sp.sweep + speedTuck + swing - turnK * 0.16);
+          extend = 1 + turnK * 0.14 - clamp((gait - 1.05) * 0.08, 0, 0.10);
+          flapAmp = 0.10 * (0.4 + Math.min(gait, 1.4) * 0.5);
+        }
 
+        const L = R * 2.48 * sp.size * extend;
         const RAYS = 8;
+        const basePts = [];
         const tips = [];
         const quads = [];
 
         for (let k = 0; k < RAYS; k++) {
           const u = k / (RAYS - 1);
-          const t = u - 0.5;
-          const flap = Math.sin(waveBase - u * 1.2) * 0.10 * (0.4 + Math.min(gait, 1.4) * 0.5);
-          const rayA = centerA + side * sp.spread * t + flap * side;
-          /* لبهٔ جلویی کشیده‌تر، لبهٔ عقبی کوتاه‌تر و چسبیده به بدن */
-          const profile = 0.40 + 0.64 * Math.sin(Math.pow(u, 0.62) * Math.PI);
-          const rayL = L * profile;
-          /* انحنای رو به عقب در نوک باله */
-          const tipBend = rayA + side * (0.14 + u * 0.08);
-          const ex = bxs + Math.cos(rayA) * rayL * 0.55 + Math.cos(tipBend) * rayL * 0.45;
-          const ey = bys + Math.sin(rayA) * rayL * 0.55 + Math.sin(tipBend) * rayL * 0.45;
+
+          /* اتصال خطی در امتداد پهلوی بدن برای هر دو بالهٔ جلو و عقب */
+          const sIdx = sp.isPelvic
+            ? idx - 0.50 + u * 1.25
+            : idx - 0.35 + u * 1.05;
+          const i0 = Math.floor(sIdx);
+          const f = sIdx - i0;
+          const i1 = Math.min(N - 1, i0 + 1);
+          const jxS = this.jx[i0] + (this.jx[i1] - this.jx[i0]) * f;
+          const jyS = this.jy[i0] + (this.jy[i1] - this.jy[i0]) * f;
+          const jaS = this.ja[i0] + wrapAng(this.ja[i1] - this.ja[i0]) * f;
+          const jrS = this.jr[i0] + (this.jr[i1] - this.jr[i0]) * f;
+          const nxS = -Math.sin(jaS), nyS = Math.cos(jaS);
+          const bx = jxS + nxS * side * jrS * 0.78;
+          const by = jyS + nyS * side * jrS * 0.78;
+
+          let rayA, rayL;
+
+          if (sp.isPelvic) {
+            const flap = Math.sin(waveBase - u * 1.15) * flapAmp;
+            rayA = centerA + side * (u - 0.36) * sp.spread + flap;
+            /* پروفایل نوک‌تیز با قلهٔ مشخص در یک‌سوم جلویی */
+            const peakU = 0.286;
+            const dist = u <= peakU ? (peakU - u) / peakU : (u - peakU) / (1 - peakU);
+            const profile = 0.18 + 0.76 * Math.pow(1 - dist, 1.35);
+            rayL = L * profile;
+          } else {
+            const flap = Math.sin(waveBase - u * 1.15) * flapAmp;
+            rayA = centerA + side * (-0.36 + u * sp.spread) + flap * side;
+            /* مثلث منفرجه با رأس تیز در لبهٔ جلویی (u=0) و باریک‌شدن به سمت اتصال عقبی */
+            const profile = 0.96 * Math.pow(1 - u, 0.85) + 0.14 * u;
+            rayL = L * profile;
+          }
+
+          /* انحنای رو به عقب در نوک باله + هم‌سویی با جریان آب در باله‌های عقبی */
+          const tipBend = rayA + side * (0.14 + u * 0.08) + swayBias * (0.55 + u * 0.65);
+          const ex = bx + Math.cos(rayA) * rayL * 0.55 + Math.cos(tipBend) * rayL * 0.45;
+          const ey = by + Math.sin(rayA) * rayL * 0.55 + Math.sin(tipBend) * rayL * 0.45;
+          basePts.push([bx, by]);
           tips.push([ex, ey]);
           quads.push([
-            bxs + Math.cos(rayA) * rayL * 0.52,
-            bys + Math.sin(rayA) * rayL * 0.52,
+            bx + Math.cos(rayA) * rayL * 0.52,
+            by + Math.sin(rayA) * rayL * 0.52,
             ex, ey
           ]);
         }
 
+        const leadCtrlX = (basePts[0][0] + tips[0][0]) / 2 + Math.cos(centerA - side * 0.42) * L * (sp.isPelvic ? 0.08 : 0.13);
+        const leadCtrlY = (basePts[0][1] + tips[0][1]) / 2 + Math.sin(centerA - side * 0.42) * L * (sp.isPelvic ? 0.08 : 0.13);
+        const trailCtrlX = (basePts[RAYS - 1][0] + tips[RAYS - 1][0]) / 2 - Math.cos(a) * L * 0.08;
+        const trailCtrlY = (basePts[RAYS - 1][1] + tips[RAYS - 1][1]) / 2 - Math.sin(a) * L * 0.08;
+
         /* پردهٔ نازک بین رشته‌ها */
         g.beginPath();
-        g.moveTo(bxs, bys);
-        g.quadraticCurveTo(
-          (bxs + tips[0][0]) / 2 + Math.cos(centerA - side * 0.35) * L * 0.10,
-          (bys + tips[0][1]) / 2 + Math.sin(centerA - side * 0.35) * L * 0.10,
-          tips[0][0], tips[0][1]
-        );
+        g.moveTo(basePts[0][0], basePts[0][1]);
+        g.quadraticCurveTo(leadCtrlX, leadCtrlY, tips[0][0], tips[0][1]);
         for (let k = 1; k < RAYS; k++) {
           const midx = (tips[k - 1][0] + tips[k][0]) / 2;
           const midy = (tips[k - 1][1] + tips[k][1]) / 2;
           g.quadraticCurveTo(midx, midy, tips[k][0], tips[k][1]);
         }
-        g.quadraticCurveTo(
-          (bxs + tips[RAYS - 1][0]) / 2 - Math.cos(a) * L * 0.08,
-          (bys + tips[RAYS - 1][1]) / 2 - Math.sin(a) * L * 0.08,
-          bxs, bys
-        );
+        g.quadraticCurveTo(trailCtrlX, trailCtrlY, basePts[RAYS - 1][0], basePts[RAYS - 1][1]);
         g.closePath();
         g.fillStyle = fp.mem;
         g.fill();
@@ -653,26 +691,23 @@ class Fish {
         g.lineCap = "round";
         for (let k = 0; k < RAYS; k++) {
           g.beginPath();
-          g.moveTo(bxs, bys);
+          g.moveTo(basePts[k][0], basePts[k][1]);
           g.quadraticCurveTo(quads[k][0], quads[k][1], quads[k][2], quads[k][3]);
           g.stroke();
         }
 
-        /* لبهٔ نرم پرده */
+        /* لبهٔ نرم پرده با اتصال کامل به بدن */
         g.strokeStyle = fp.edge;
         g.lineWidth = Math.max(0.7, R * 0.03);
         g.beginPath();
-        g.moveTo(bxs, bys);
-        g.quadraticCurveTo(
-          (bxs + tips[0][0]) / 2 + Math.cos(centerA - side * 0.35) * L * 0.10,
-          (bys + tips[0][1]) / 2 + Math.sin(centerA - side * 0.35) * L * 0.10,
-          tips[0][0], tips[0][1]
-        );
+        g.moveTo(basePts[0][0], basePts[0][1]);
+        g.quadraticCurveTo(leadCtrlX, leadCtrlY, tips[0][0], tips[0][1]);
         for (let k = 1; k < RAYS; k++) {
           const midx = (tips[k - 1][0] + tips[k][0]) / 2;
           const midy = (tips[k - 1][1] + tips[k][1]) / 2;
           g.quadraticCurveTo(midx, midy, tips[k][0], tips[k][1]);
         }
+        g.quadraticCurveTo(trailCtrlX, trailCtrlY, basePts[RAYS - 1][0], basePts[RAYS - 1][1]);
         g.stroke();
       }
     }
@@ -695,8 +730,8 @@ class Fish {
       const jx = this.jx[i], jy = this.jy[i];
       const bump = Math.pow(Math.sin(u * Math.PI), 0.85);
       const h = R * halfW * bump;
-      /* موج لطیف غوطه‌وری باله در جریان آب */
-      const drift = Math.sin(this.phase * 0.78 - u * 3.1) * R * 0.13 * Math.sin(u * Math.PI);
+      /* موج لطیف غوطه‌وری باله در جریان آب — هم‌فاز با موج ستون فقرات و باله‌های عقبی */
+      const drift = Math.sin(this.phase - i * 0.55 - 0.45) * R * 0.14 * Math.sin(u * Math.PI);
       crest.push([jx + nx * drift, jy + ny * drift]);
       top.push([jx + nx * (drift + h), jy + ny * (drift + h)]);
       bot.push([jx + nx * (drift - h), jy + ny * (drift - h)]);
