@@ -26,7 +26,17 @@ const VIEWS = [
   { id: "data", label: "داده‌ها", ic: "database", hint: "پشتیبان و بازیابی" },
   { id: "about", label: "درباره", ic: "info", hint: "نسخه و راهنما" },
 ];
-const PARENT = { trash: "data", help: "about" };
+const PARENT = {
+  appearance: "home",
+  editor: "home",
+  sound: "home",
+  library: "home",
+  categories: "home",
+  data: "home",
+  about: "home",
+  trash: "data",
+  help: "about",
+};
 
 export const APP_VERSION = "2.0.0";
 
@@ -344,6 +354,31 @@ function viewHelp() {
 /* ── رندر کل کشو ── */
 let built = false;
 let currentView = "home";
+let stHistoryDepth = 0;
+let suppressPop = false;
+
+function canGoBack(id) {
+  if (!PARENT[id]) return false;
+  return window.innerWidth < 1200 || id === "trash" || id === "help";
+}
+
+function goSettingsBack() {
+  if (canGoBack(currentView)) {
+    SFX.play("tick");
+    if (stHistoryDepth > 1) {
+      history.back();
+    } else {
+      setView(PARENT[currentView] || "home");
+    }
+    return true;
+  }
+  if (window.innerWidth < 1200 && currentView === "home") {
+    SFX.play("tick");
+    closeDrawer();
+    return true;
+  }
+  return false;
+}
 
 export function openDrawer(view = "home") {
   const back = $("#stBack");
@@ -352,15 +387,32 @@ export function openDrawer(view = "home") {
   setView(targetView);
   openBackdrop(back);
   pushOverlay(back, closeDrawerNow);
+  try {
+    history.pushState({ stDrawer: targetView }, "");
+    stHistoryDepth = 1;
+    if (targetView !== "home" && window.innerWidth < 1200) {
+      history.pushState({ stDrawer: targetView }, "");
+      stHistoryDepth = 2;
+    }
+  } catch { /* noop */ }
 }
 
-export function closeDrawerNow() {
+export function closeDrawerNow({ fromPop = false } = {}) {
   closeBackdrop($("#stBack"), 400);
   currentView = "home";
+  if (!fromPop && stHistoryDepth > 0) {
+    const d = stHistoryDepth;
+    stHistoryDepth = 0;
+    suppressPop = true;
+    try { history.go(-d); } catch { /* noop */ }
+    setTimeout(() => { suppressPop = false; }, 120);
+  } else {
+    stHistoryDepth = 0;
+  }
 }
-export function closeDrawer() {
+export function closeDrawer(opts) {
   popOverlay($("#stBack"), false);
-  closeDrawerNow();
+  closeDrawerNow(opts);
 }
 
 function buildDrawer() {
@@ -398,7 +450,7 @@ function setView(id) {
   $$("#drawerBody .st-view").forEach((v) => v.classList.toggle("on", v.dataset.view === id));
   const meta = VIEWS.find((v) => v.id === id) || { label: "تنظیمات" };
   $("#drawerTitle").textContent = id === "trash" ? "زباله‌دان" : id === "help" ? "راهنما" : meta.label;
-  $("#stBackBtn").hidden = !(PARENT[id]);
+  $("#stBackBtn").hidden = !canGoBack(id);
   $$("#drawerNav .nav-row").forEach((b) => b.classList.toggle("on", b.dataset.nav === id));
   $("#drawerBody").scrollTop = 0;
 
@@ -472,7 +524,17 @@ function bindDrawer() {
   drawerEl.addEventListener("click", async (e) => {
     /* ناوبری */
     const nav = e.target.closest("[data-nav]");
-    if (nav) { SFX.play("tick"); setView(nav.dataset.nav); return; }
+    if (nav) {
+      const nextId = nav.dataset.nav;
+      SFX.play("tick");
+      if (nextId !== currentView) {
+        setView(nextId);
+        if (window.innerWidth < 1200) {
+          try { history.pushState({ stDrawer: nextId }, ""); stHistoryDepth++; } catch { /* noop */ }
+        }
+      }
+      return;
+    }
 
     /* سگمنت‌ها */
     const segBtn = e.target.closest(".seg button[data-v]");
@@ -547,10 +609,43 @@ function bindDrawer() {
     if (e.target.type === "range" && e.target.dataset.pref) setPref(e.target.dataset.pref, Number(e.target.value));
   });
 
-  /* بازگشت */
-  $("#stBackBtn").addEventListener("click", () => setView(PARENT[currentView] || "home"));
-  $("#closeDrawer").addEventListener("click", closeDrawer);
+  /* بازگشت (دکمه + سوایپ چپ/راست + دکمه/ژست برگشت سیستم) */
+  $("#stBackBtn").addEventListener("click", () => { goSettingsBack(); });
+  $("#closeDrawer").addEventListener("click", () => closeDrawer());
   $("#stBack").addEventListener("click", (e) => { if (e.target === $("#stBack")) closeDrawer(); });
+
+  let swStart = null;
+  drawerEl.addEventListener("touchstart", (e) => {
+    if (window.innerWidth >= 1200 || e.touches.length !== 1) return;
+    if (e.target.closest('input[type="range"], .slider-row, .wall-cats, .chips, .wall-grid')) return;
+    swStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  drawerEl.addEventListener("touchend", (e) => {
+    if (!swStart || window.innerWidth >= 1200 || !e.changedTouches.length) { swStart = null; return; }
+    const dx = e.changedTouches[0].clientX - swStart.x;
+    const dy = e.changedTouches[0].clientY - swStart.y;
+    swStart = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      goSettingsBack();
+    }
+  }, { passive: true });
+
+  window.addEventListener("popstate", () => {
+    if (suppressPop) return;
+    const back = $("#stBack");
+    if (!back || back.hidden) return;
+    stHistoryDepth = Math.max(0, stHistoryDepth - 1);
+    if (canGoBack(currentView)) {
+      SFX.play("tick");
+      setView(PARENT[currentView] || "home");
+    } else {
+      closeDrawer({ fromPop: true });
+    }
+  });
+  window.addEventListener("resize", () => {
+    const back = $("#stBack");
+    if (back && !back.hidden) $("#stBackBtn").hidden = !canGoBack(currentView);
+  });
 
   /* صدا: تست */
   $("#soundTestBtn")?.addEventListener("click", () => { SFX.play("copy"); setTimeout(() => SFX.play("undo"), 260); });

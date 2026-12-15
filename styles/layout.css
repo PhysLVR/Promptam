@@ -388,7 +388,7 @@ html[data-bg-type="static"] .top, html[data-bg-type="live"] .top { background: c
   .top { padding-inline: 14px; }
   .header-zone { padding-inline: 8px; }
   .header-zone.search-zone { display: none; }
-  .hdr-new { display: none; }
+  .header-zone .hdr-new { display: none; }
   #mSearchBtn { display: grid; }
   .brand h1 small.brand-sub { display: none; }
   .brand h1 { font-size: 1rem; }
@@ -401,27 +401,49 @@ html[data-bg-type="static"] .top, html[data-bg-type="live"] .top { background: c
   #sortDirBtn { display: none; }
 
   .fab {
-    left: 50%;
-    transform: translateX(-50%);
-    flex-direction: row-reverse;
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    left: 14px;
+    transform: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
-  .fab-btn.main { width: 50px; height: 50px; }
-  .fab-btn:not(.main) { width: 44px; height: 44px; border-radius: var(--r-sm); }
-  .fab-btn:not(.main) svg { width: 18px; height: 18px; }
+  .fab-btn.main { width: 48px; height: 48px; }
+  .fab-btn:not(.main) { width: 42px; height: 42px; border-radius: var(--r-sm); }
+  .fab-btn:not(.main) svg { width: 17px; height: 17px; }
 
   .selbar {
     left: 10px;
     right: 10px;
     transform: none;
     max-width: none;
-    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-    justify-content: flex-start;
-    overflow-x: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    overflow: visible;
   }
-  @keyframes selIn { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } }
+  .selbar .sel-sep { display: none; }
+  .selbar .sel-count { order: 1; }
+  .selbar #selAllBtn { order: 2; }
+  .selbar .sel-flex { order: 3; flex: 1 1 auto; }
+  .selbar #selCancelBtn { order: 4; }
+  .selbar #selPinBtn,
+  .selbar #selMoveBtn,
+  .selbar #selDupBtn,
+  .selbar #selDelBtn {
+    order: 5;
+    flex: 1 1 calc(25% - 6px);
+    min-width: 0;
+    height: 34px;
+    padding: 0 6px;
+    font-size: var(--f-xs);
+    background: var(--s2-bg);
+    border-color: var(--line);
+  }
+  @keyframes selIn { from { opacity: 0; transform: translateY(14px); } }
   #main { padding-bottom: 40px; }
-  .app-footer { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); font-size: var(--f-xs); gap: 10px; }
+  .app-footer { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); padding-inline: 76px; font-size: var(--f-xs); gap: 10px; flex-wrap: wrap; }
   .empty { padding-top: 6vh; }
 }
 @media (max-width: 420px) {

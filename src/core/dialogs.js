@@ -7,6 +7,7 @@ const stack = [];
 let prevFocus = null;
 
 export function lockScroll(on) {
+  document.documentElement.classList.toggle("has-overlay", on);
   document.body.classList.toggle("kb-lock", on);
 }
 
@@ -16,6 +17,7 @@ export function openBackdrop(back) {
   back.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => back.classList.add("on")));
   document.body.classList.add("has-overlay");
+  document.documentElement.classList.add("has-overlay");
   lockScroll(true);
 }
 
@@ -26,6 +28,7 @@ export function closeBackdrop(back, after = 400) {
     back.hidden = true;
     if (!$$(".oback:not([hidden])").length) {
       document.body.classList.remove("has-overlay");
+      document.documentElement.classList.remove("has-overlay");
       lockScroll(false);
     }
   }, after);

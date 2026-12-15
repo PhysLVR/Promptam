@@ -295,7 +295,10 @@
 /* ═══════════════════════════════════════════════════════════════
    ریست و پایه
    ═══════════════════════════════════════════════════════════════ */
-*, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 * { margin: 0; }
 
 /* پنهان‌سازی مطمئن — حتی وقتی display در کلاس تعریف شده */
@@ -303,8 +306,8 @@
 
 html {
   font-size: var(--fs-base);
-  scroll-behavior: smooth;
-  scrollbar-gutter: stable;
+  height: 100%;
+  overflow: hidden;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -313,13 +316,22 @@ body {
   background: var(--bg);
   color: var(--txt);
   line-height: 1.7;
-  min-height: 100lvh;
-  overflow-x: clip;
+  height: 100%;
+  overflow: hidden;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-body.kb-lock { overflow: hidden; }
+input, textarea, [contenteditable],
+.pv-body, .pv-desc, .pv-render, #varPreview,
+.lib-pv, .help-sec p, .chlog-ver, .about-p, #dialogMsg {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+body.kb-lock #appRoot { overflow-y: hidden; }
 
 img, svg, video, canvas { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -349,6 +361,8 @@ kbd {
 }
 ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--mut) 48%, transparent); }
 ::-webkit-scrollbar-track { background: transparent; }
+
+
 
 /* فوکوس */
 :focus-visible {
@@ -455,9 +469,17 @@ html[data-platform="mobile"] #wallpaperLayer { filter: brightness(calc(1 - var(-
 
 /* ── بلر و تیرگی پشتِ روکش‌ها: امضای حرکتی اپ ── */
 #appRoot {
-  min-height: 100lvh;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+  scroll-behavior: smooth;
   display: flex;
   flex-direction: column;
+  direction: ltr;
+}
+#appRoot > * {
+  direction: rtl;
 }
 
 /* ── روکش‌ها ── */
