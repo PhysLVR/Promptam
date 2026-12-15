@@ -14,6 +14,71 @@ export const DEFAULT_CATEGORIES = [
   { id: "general", name: "عمومی", color: "b-amb" },
 ];
 
+function createDefaultPrompts() {
+  const now = Date.now();
+  return [
+    {
+      id: uid(),
+      title: "بازبینی و بهینه‌سازی کد",
+      desc: "بررسی باگ‌ها، خوانایی و پیشنهاد نسخهٔ تمیزتر با متغیرهای آماده",
+      cat: "code",
+      tags: ["کدنویسی", "دیباگ"],
+      pinned: true,
+      uses: 0,
+      createdAt: now - 3000,
+      updatedAt: now - 3000,
+      content: `# نقش
+تو یک مهندس نرم‌افزار ارشد و متخصص {{زبان}} هستی.
+
+# وظیفه
+کد زیر را با تمرکز بر **{{هدف}}** بررسی کن:
+- باگ‌های احتمالی و لبه‌های خطا (Edge Cases) را مشخص کن.
+- پیچیدگی زمانی/فضایی را در صورت امکان کاهش بده.
+- نسخهٔ بازنویسی‌شده و تمیز کد را با توضیح کوتاه تغییرات ارائه بده.
+
+\`\`\`
+{{کد}}
+\`\`\``,
+    },
+    {
+      id: uid(),
+      title: "خلاصه‌ساز و استخراج نکات کلیدی",
+      desc: "تبدیل متن‌های طولانی به خلاصهٔ ساختاریافته و موارد قابل اقدام",
+      cat: "analyze",
+      tags: ["خلاصه", "تحلیل"],
+      pinned: false,
+      uses: 0,
+      createdAt: now - 2000,
+      updatedAt: now - 2000,
+      content: `متن زیر را برای **{{مخاطب}}** به شکل دقیق و بدون حاشیه خلاصه کن:
+
+1. **چکیده در ۲ جمله**
+2. **نکات کلیدی** (حداکثر ۵ مورد کوتاه)
+3. **اقدام‌های پیشنهادی یا تصمیم‌ها**
+
+متن:
+{{متن}}`,
+    },
+    {
+      id: uid(),
+      title: "نگارش پیام یا ایمیل حرفه‌ای",
+      desc: "تنظیم سریع ایمیل و پیام کاری با لحن و موضوع دلخواه",
+      cat: "write",
+      tags: ["ایمیل", "نگارش"],
+      pinned: false,
+      uses: 0,
+      createdAt: now - 1000,
+      updatedAt: now - 1000,
+      content: `یک پیام حرفه‌ای دربارهٔ **{{موضوع}}** با لحن **{{لحن}}** بنویس.
+
+نکات و جزئیاتی که حتماً باید در متن بیاید:
+- {{نکات}}
+
+در پایان، یک خط موضوع (Subject) کوتاه و واضح هم پیشنهاد بده.`,
+    },
+  ];
+}
+
 export const CAT_COLORS = {
   "b-vio": "var(--vio)", "b-blu": "var(--blu)", "b-cyn": "var(--cyn)",
   "b-grn": "var(--grn)", "b-amb": "var(--amb)", "b-ros": "var(--ros)",
@@ -70,7 +135,8 @@ export function load() {
   let raw = null;
   try { raw = localStorage.getItem(DATA_KEY); } catch { raw = null; }
   if (!raw) {
-    DATA = migrate(DATA);
+    DATA = migrate({ version: CURRENT_VERSION, categories: [], prompts: createDefaultPrompts(), trash: [] });
+    save();
     return DATA;
   }
   try {

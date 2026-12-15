@@ -90,14 +90,14 @@ function renderDevDashContent() {
   const isOn = PREFS.devMode === "on";
   const skinLabel = SKIN_DEFS[PREFS.skin]?.label || PREFS.skin;
   const accLabel = ACCENT_DEFS[PREFS.accent]?.label || PREFS.accent;
-  const bgVal = PREFS.bgType === "none" ? "ساده"
+  const bgVal = PREFS.bgType === "none" ? "یکدست"
     : PREFS.bgType === "pattern" ? `پترن:${PREFS.bg}`
     : `${PREFS.bgType}:${PREFS.wall || "—"}`;
 
   panel.innerHTML = `
     <div class="dev-dash-head">
-      <span class="mono-label"><i class="sq-dot"></i>DEV // CONSOLE</span>
-      <span class="dev-env-tag">${IS_VITE_DEV ? "VITE DEV" : "PROD"}</span>
+      <span class="mono-label"><i class="sq-dot"></i>پنل توسعه</span>
+      <span class="dev-env-tag">${IS_VITE_DEV ? "توسعه" : "تولید"}</span>
       <span class="es-flex"></span>
       <button type="button" class="hbtn sm" id="devDashClose" aria-label="بستن">${icon("x")}</button>
     </div>

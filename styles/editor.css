@@ -211,42 +211,54 @@
 .rich .vchip:hover { box-shadow: 0 0 0 3px var(--acc-soft); }
 .rich a { color: var(--acc); text-decoration: underline dotted; }
 
-/* ═══════════ حالت کد + گاتر ═══════════ */
+/* ═══════════ حالت کد + گاتر دقیقاً هم‌تراز (الگوی VS Code) ═══════════ */
 .codewrap {
+  --code-lh: 26px;
   flex: 1;
   display: flex;
   min-height: 0;
   background: color-mix(in srgb, var(--deep) 38%, transparent);
 }
 .codewrap[hidden] { display: none; }
+html[data-gutter="off"] .ed-gutter { display: none; }
 .ed-gutter {
   flex: none;
-  width: 48px;
-  padding: 20px 8px 30px;
-  text-align: center;
+  width: 52px;
+  padding: 16px 0 34px;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
-  line-height: 1.95;
+  line-height: var(--code-lh);
   color: var(--dim);
   user-select: none;
-  white-space: pre;
   overflow: hidden;
   border-inline-end: 1px solid var(--line);
   background: color-mix(in srgb, var(--deep) 30%, transparent);
 }
+.ed-gutter .g-ln {
+  padding-inline: 10px;
+  text-align: end;
+  line-height: var(--code-lh);
+  box-sizing: border-box;
+  transition: color 120ms ease;
+}
+.ed-gutter .g-ln.act {
+  color: var(--txt);
+  font-weight: 600;
+}
 .codewrap textarea {
   flex: 1;
-  padding: 20px 22px 34px;
+  padding: 16px 20px 34px;
   background: transparent;
   border: none;
   outline: none;
   resize: none;
   font-family: var(--mono);
   font-size: 0.9rem;
-  line-height: 1.95;
+  line-height: var(--code-lh);
   color: var(--txt);
   tab-size: 2;
+  overflow-wrap: break-word;
   word-break: break-word;
   caret-color: var(--acc);
   min-width: 0;
@@ -330,7 +342,7 @@
 @media (max-width: 760px) {
   .editor-back { align-items: end; }
   .editor {
-    width: 100vw;
+    width: 100%;
     height: 100lvh;
     height: var(--vvh, 100lvh);
     border-radius: 0;
@@ -349,14 +361,16 @@
     border-inline-end: none;
     border-bottom: var(--bw) solid var(--line);
     overflow: auto;
-    max-height: 46vh;
+    max-height: 38dvh;
   }
   .editor-meta.hide { max-height: 0; padding-block: 0; border-bottom-color: transparent; }
   .ed-toolbar { padding: 6px 8px; gap: 0; }
   .tb-btn { width: 38px; height: 36px; }
   .rich { padding: 16px 16px 28px; line-height: 2; }
-  .ed-gutter { width: 38px; padding: 16px 6px 30px 0; font-size: 0.68rem; }
-  .codewrap textarea { padding: 16px 14px 28px; font-size: 0.85rem; }
+  .codewrap { --code-lh: 24px; }
+  .ed-gutter { width: 42px; padding: 14px 0 28px; font-size: 0.72rem; }
+  .ed-gutter .g-ln { padding-inline: 8px; }
+  .codewrap textarea { padding: 14px 14px 28px; font-size: 0.85rem; }
   .editor-status { gap: 10px; padding: 6px 12px; }
   .editor-status .stat:nth-last-child(n+6):nth-child(2) { display: none; }
   .es-mode span:last-child { max-width: 76px; overflow: hidden; text-overflow: ellipsis; }

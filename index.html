@@ -39,7 +39,7 @@
           <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
             <path d="M40 6 A 5 5 0 0 0 36.587891 14.650391L32.976562 21.191406 A 11 11 0 0 0 31 21 A 11 11 0 0 0 24.919922 22.841797L16.455078 15.875 A 5.5 5.5 0 0 0 11.5 8 A 5.5 5.5 0 0 0 11.5 19 A 5.5 5.5 0 0 0 14.132812 18.328125L21.539062 26.414062 A 11 11 0 0 0 21.09375 36.761719L14.410156 43.070312 A 6 6 0 0 0 11 42 A 6 6 0 0 0 11 54 A 6 6 0 0 0 16.554688 45.751953L24.173828 40.613281 A 11 11 0 0 0 31 43 A 11 11 0 0 0 33.808594 42.621094L38.318359 49.625 A 5 5 0 0 0 42 58 A 5 5 0 0 0 42 48 A 5 5 0 0 0 41.332031 48.050781L38.144531 40.359375 A 11 11 0 0 0 41.105469 36.316406L47.042969 36.685547 A 6 6 0 0 0 53 42 A 6 6 0 0 0 53 30 A 6 6 0 0 0 47.662109 33.261719L41.984375 31.521484 A 11 11 0 0 0 37.46875 23.109375L39.708984 15.988281 A 5 5 0 0 0 40 16 A 5 5 0 0 0 40 6 z" />
           </svg>
-          <h1>پرامپتـام <small class="brand-sub">PROMPTAM // LOCAL</small></h1>
+          <h1>پرامپتـام <small class="brand-sub">مخزن آفلاین</small></h1>
         </div>
       </div>
 
@@ -56,7 +56,7 @@
 
       <div class="header-zone action-zone hend">
         <button id="hdrNewBtn" class="btn g sm hdr-new" aria-label="پرامپت جدید"><span data-i="plus"></span><span>جدید</span></button>
-        <button id="devDashBtn" class="dev-btn" aria-label="داشبورد توسعه" data-tip="داشبورد توسعه" hidden><i class="dev-dot"></i><span>DEV</span></button>
+        <button id="devDashBtn" class="dev-btn" aria-label="داشبورد توسعه" data-tip="داشبورد توسعه" hidden><i class="dev-dot"></i><span>توسعه</span></button>
         <button id="installBtn" class="hbtn" aria-label="نصب برنامه" data-tip="نصب برنامه" hidden><span data-i="download"></span></button>
         <button id="updateBtn" class="hbtn upd" aria-label="به‌روزرسانی آماده است" data-tip="به‌روزرسانی" hidden><span data-i="update"></span></button>
         <button id="mSearchBtn" class="hbtn" aria-label="جست‌وجو"><span data-i="search"></span></button>
@@ -68,7 +68,7 @@
     <!-- ═══════════ بدنه ═══════════ -->
     <main id="main">
       <div class="workspace-bar">
-        <span class="mono-label"><i class="sq-dot"></i>PROMPTAM // OFFLINE VAULT</span>
+        <span class="mono-label"><i class="sq-dot"></i>مخزن پرامپت‌ها</span>
         <div class="ws-right">
           <button type="button" id="pinFilterBtn" class="ws-toggle" aria-pressed="false" data-tip="فقط سنجاق‌شده‌ها">
             <span data-i="pin"></span><span>سنجاق‌شده‌ها</span>
@@ -98,12 +98,36 @@
       </div>
 
       <div id="grid" class="grid" aria-live="polite">
-        <div class="skel-card" aria-hidden="true"><span class="skel-line t"></span><span class="skel-line"></span><span class="skel-line s"></span><span class="skel-line f"></span></div>
-        <div class="skel-card" aria-hidden="true"><span class="skel-line t"></span><span class="skel-line"></span><span class="skel-line s"></span><span class="skel-line f"></span></div>
-        <div class="skel-card" aria-hidden="true"><span class="skel-line t"></span><span class="skel-line"></span><span class="skel-line s"></span><span class="skel-line f"></span></div>
-        <div class="skel-card" aria-hidden="true"><span class="skel-line t"></span><span class="skel-line"></span><span class="skel-line s"></span><span class="skel-line f"></span></div>
-        <div class="skel-card" aria-hidden="true"><span class="skel-line t"></span><span class="skel-line"></span><span class="skel-line s"></span><span class="skel-line f"></span></div>
-        <div class="skel-card" aria-hidden="true"><span class="skel-line t"></span><span class="skel-line"></span><span class="skel-line s"></span><span class="skel-line f"></span></div>
+        <div class="skel-card" aria-hidden="true">
+          <div class="skel-head"><span class="skel-pin"></span><span class="skel-line t"></span></div>
+          <span class="skel-line"></span><span class="skel-line s"></span>
+          <div class="skel-foot"><span class="skel-dot"></span><span class="skel-cat"></span><span class="skel-tag"></span><span class="skel-tag w2"></span></div>
+        </div>
+        <div class="skel-card" aria-hidden="true">
+          <div class="skel-head"><span class="skel-line t w2"></span></div>
+          <span class="skel-line"></span><span class="skel-line s"></span>
+          <div class="skel-foot"><span class="skel-dot"></span><span class="skel-cat"></span><span class="skel-tag"></span></div>
+        </div>
+        <div class="skel-card" aria-hidden="true">
+          <div class="skel-head"><span class="skel-line t"></span></div>
+          <span class="skel-line"></span><span class="skel-line s"></span>
+          <div class="skel-foot"><span class="skel-dot"></span><span class="skel-cat"></span><span class="skel-tag w2"></span></div>
+        </div>
+        <div class="skel-card" aria-hidden="true">
+          <div class="skel-head"><span class="skel-pin"></span><span class="skel-line t w2"></span></div>
+          <span class="skel-line"></span><span class="skel-line s"></span>
+          <div class="skel-foot"><span class="skel-dot"></span><span class="skel-cat"></span><span class="skel-tag"></span><span class="skel-tag w2"></span></div>
+        </div>
+        <div class="skel-card" aria-hidden="true">
+          <div class="skel-head"><span class="skel-line t"></span></div>
+          <span class="skel-line"></span><span class="skel-line s"></span>
+          <div class="skel-foot"><span class="skel-dot"></span><span class="skel-cat"></span><span class="skel-tag"></span></div>
+        </div>
+        <div class="skel-card" aria-hidden="true">
+          <div class="skel-head"><span class="skel-line t w2"></span></div>
+          <span class="skel-line"></span><span class="skel-line s"></span>
+          <div class="skel-foot"><span class="skel-dot"></span><span class="skel-cat"></span><span class="skel-tag w2"></span></div>
+        </div>
       </div>
 
       <div id="empty" class="empty" hidden>
@@ -120,9 +144,9 @@
     <footer class="app-footer">
       <span class="mono-label"><i class="sq-dot"></i>پرامپتـام</span>
       <span class="ft-sep"></span>
-      <span id="ftVer" class="mono-label">v2.0</span>
+      <span id="ftVer" class="mono-label">نسخه ۲.۰</span>
       <span class="ft-sep"></span>
-      <span class="mono-label">OFFLINE · LOCAL-FIRST</span>
+      <span class="mono-label">ذخیرهٔ محلی و آفلاین</span>
     </footer>
 
     <!-- دکمه‌های شناور -->
@@ -151,7 +175,7 @@
   <div id="editorBack" class="oback editor-back" hidden>
     <div id="editor" class="editor" role="dialog" aria-modal="true" aria-label="ویرایشگر پرامپت">
       <div class="editor-titlebar">
-        <span class="mono-label editor-badge"><i class="sq-dot"></i>EDITOR</span>
+        <span class="mono-label editor-badge"><i class="sq-dot"></i>ویرایشگر</span>
         <h2 id="editorTitle">پرامپت جدید</h2>
         <span class="etb-flex"></span>
         <button id="metaToggle" class="hbtn sm" aria-label="نمایش/پنهان مشخصات" aria-pressed="true"><span data-i="info"></span></button>
@@ -242,7 +266,7 @@
       <div class="pv-accent"></div>
       <div class="pv-head">
         <div class="pv-head-txt">
-          <span class="mono-label pv-eyebrow"><i class="sq-dot"></i>PROMPT // PREVIEW</span>
+          <span class="mono-label pv-eyebrow"><i class="sq-dot"></i>پیش‌نمایش</span>
           <h2 id="pvTitle">—</h2>
           <div id="pvMeta" class="pv-meta"></div>
         </div>

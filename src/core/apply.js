@@ -40,6 +40,7 @@ export function applyPrefs() {
   }
   html.dataset.fs = PREFS.fs;
   html.dataset.density = PREFS.density;
+  html.dataset.gutter = PREFS.gutter;
   html.dataset.motion = PREFS.motion;
   html.dataset.descCards = PREFS.descCards;
   html.dataset.cols = PREFS.cols === "auto" ? "" : PREFS.cols;

@@ -8,7 +8,7 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  height: var(--header-h);
+  min-height: calc(var(--header-h) + env(safe-area-inset-top));
   display: flex;
   align-items: stretch;
   justify-content: space-between;
@@ -53,14 +53,12 @@ html[data-bg-type="static"] .top, html[data-bg-type="live"] .top { background: c
 }
 .brand h1 small.brand-sub {
   display: block;
-  font-family: var(--mono);
-  font-size: 0.62rem;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   color: var(--dim);
-  line-height: 1.25;
-  direction: ltr;
-  unicode-bidi: isolate;
+  line-height: 1.3;
 }
 
 /* جست‌وجو */
@@ -138,11 +136,11 @@ html[data-bg-type="static"] .top, html[data-bg-type="live"] .top { background: c
   border-radius: var(--r-sm);
   border: 1px solid transparent;
   color: var(--mut);
-  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform 200ms var(--ease-spring);
   position: relative;
 }
-.hbtn:hover { background: var(--s2-bg); border-color: var(--line2); color: var(--txt); }
-.hbtn:active { transform: scale(0.95); }
+.hbtn:hover { background: var(--s2-bg); border-color: var(--line2); color: var(--txt); transform: translateY(-1px); }
+.hbtn:active { transform: scale(0.92); }
 .hbtn > span { display: grid; place-items: center; }
 .hbtn svg { width: 18px; height: 18px; display: block; flex: none; }
 .hbtn.sm { width: 32px; height: 32px; }
@@ -171,7 +169,8 @@ html[data-bg-type="static"] .top, html[data-bg-type="live"] .top { background: c
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding-bottom: 12px;
   margin-bottom: 16px;
   border-bottom: 1px solid var(--line);
@@ -284,11 +283,11 @@ html[data-bg-type="static"] .top, html[data-bg-type="live"] .top { background: c
   border: var(--bw) solid var(--line2);
   box-shadow: var(--shadow-2);
   color: var(--mut);
-  transition: transform var(--t-med) var(--ease), background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+  transition: transform 240ms var(--ease-spring), background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
 }
 .fab-btn svg { width: 19px; height: 19px; }
-.fab-btn:hover { color: var(--txt); border-color: var(--txt); transform: translateY(-2px); }
-.fab-btn:active { transform: scale(0.95); }
+.fab-btn:hover { color: var(--txt); border-color: var(--txt); transform: translateY(-2px) scale(1.02); }
+.fab-btn:active { transform: scale(0.93); }
 .fab-btn.main { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); width: 50px; height: 50px; }
 .fab-btn.main:hover { background: color-mix(in srgb, var(--acc) 88%, #fff); border-color: var(--acc); color: var(--acc-ink); }
 
@@ -421,8 +420,15 @@ html[data-bg-type="static"] .top, html[data-bg-type="live"] .top { background: c
     overflow-x: auto;
   }
   @keyframes selIn { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } }
-  #main { padding-bottom: 130px; }
+  #main { padding-bottom: 40px; }
+  .app-footer { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); font-size: var(--f-xs); gap: 10px; }
   .empty { padding-top: 6vh; }
+}
+@media (max-width: 420px) {
+  .top { padding-inline: 10px; }
+  .header-zone { padding-inline: 6px; }
+  .hend { gap: 2px; }
+  .hbtn { width: 33px; height: 33px; }
 }
 
 /* ماوس نازک: کارت‌ها دوستونهٔ خوانا */

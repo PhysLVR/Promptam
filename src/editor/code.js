@@ -1,4 +1,4 @@
-/* ═══ حالت کد — textarea + گاتر شمارهٔ خط واقف به wrap ═══ */
+/* ═══ حالت کد — textarea + گاتر شمارهٔ خط دقیقاً هم‌تراز (الگوی VS Code) ═══ */
 import { $, debounce } from "../core/utils.js";
 
 const ta = () => $("#pContent");
@@ -6,64 +6,108 @@ const gutter = () => $("#editorGutter");
 
 let measure = null;
 let onChange = null;
-let rowCache = [];
+let ro = null;
 
 function ensureMeasure() {
   if (measure) return measure;
   measure = document.createElement("div");
   measure.setAttribute("aria-hidden", "true");
-  measure.style.cssText = "position:absolute;visibility:hidden;white-space:pre-wrap;word-break:break-word;top:-9999px;left:-9999px;";
+  measure.style.cssText =
+    "position:absolute;visibility:hidden;pointer-events:none;white-space:pre-wrap;top:-9999px;left:-9999px;margin:0;border:0;";
   document.body.appendChild(measure);
   return measure;
 }
 
-/* محاسبهٔ ردیف‌های بصری هر خط */
+function getActiveLineIndex(t) {
+  const pos = t.selectionStart ?? 0;
+  let line = 0;
+  const val = t.value;
+  for (let i = 0; i < pos && i < val.length; i++) {
+    if (val.charCodeAt(i) === 10) line++;
+  }
+  return line;
+}
+
+/* محاسبهٔ ردیف‌های بصری هر خط با تطابق دقیق عرض و فونت textarea */
 function computeRows() {
   const t = ta();
   const m = ensureMeasure();
   const cs = getComputedStyle(t);
+  const lh = parseFloat(cs.lineHeight) || 26;
+
+  m.style.boxSizing = "border-box";
   m.style.width = t.clientWidth + "px";
-  m.style.font = cs.font;
-  m.style.lineHeight = cs.lineHeight;
+  m.style.paddingLeft = cs.paddingLeft;
+  m.style.paddingRight = cs.paddingRight;
+  m.style.paddingTop = "0";
+  m.style.paddingBottom = "0";
+  m.style.fontFamily = cs.fontFamily;
+  m.style.fontSize = cs.fontSize;
+  m.style.fontWeight = cs.fontWeight;
+  m.style.lineHeight = lh + "px";
   m.style.letterSpacing = cs.letterSpacing;
-  m.style.padding = "0";
-  m.style.border = "none";
+  m.style.wordBreak = cs.wordBreak;
+  m.style.overflowWrap = cs.overflowWrap;
+  m.style.tabSize = cs.tabSize;
+  m.style.direction = cs.direction;
+
   const lines = t.value.split("\n");
-  const rows = [];
-  let total = 0;
-  for (const ln of lines) {
-    m.textContent = ln || "x";
-    const h = m.offsetHeight;
-    const lh = parseFloat(cs.lineHeight) || 1.95 * parseFloat(cs.fontSize);
-    const n = Math.max(1, Math.round(h / lh));
-    rows.push(n);
-    total += n;
+  const rows = new Array(lines.length);
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    if (!ln) {
+      rows[i] = 1;
+      continue;
+    }
+    m.textContent = ln;
+    const h = m.getBoundingClientRect().height;
+    rows[i] = Math.max(1, Math.round(h / lh));
   }
-  rowCache = rows;
-  return rows;
+  return { rows, lh };
 }
 
 function renderGutter() {
   const t = ta();
   const g = gutter();
-  if (!t || !g) return;
-  const rows = computeRows();
-  const cs = getComputedStyle(t);
-  const lh = parseFloat(cs.lineHeight) || 1.95 * parseFloat(cs.fontSize) || 32;
-  let out = "";
+  if (!t || !g || t.clientWidth === 0) return;
+
+  const { rows, lh } = computeRows();
+  const act = getActiveLineIndex(t);
+
+  const frag = document.createDocumentFragment();
   for (let i = 0; i < rows.length; i++) {
-    const padLines = Math.max(0, rows[i] - 1);
-    out += (i + 1) + "\n".repeat(1 + padLines);
+    const d = document.createElement("div");
+    d.className = i === act ? "g-ln act" : "g-ln";
+    d.style.height = (rows[i] * lh) + "px";
+    d.style.lineHeight = lh + "px";
+    d.textContent = String(i + 1);
+    frag.appendChild(d);
   }
-  g.textContent = out;
+  g.replaceChildren(frag);
   g.scrollTop = t.scrollTop;
 }
 
-export const refreshGutter = debounce(renderGutter, 60);
+export const refreshGutter = debounce(renderGutter, 24);
+
+function syncScroll() {
+  const t = ta();
+  const g = gutter();
+  if (t && g) g.scrollTop = t.scrollTop;
+}
+
+function syncActiveLine() {
+  const t = ta();
+  const g = gutter();
+  if (!t || !g || !g.children.length) return;
+  const act = getActiveLineIndex(t);
+  for (let i = 0; i < g.children.length; i++) {
+    g.children[i].classList.toggle("act", i === act);
+  }
+}
 
 export function setCodeContent(md) {
   ta().value = md ?? "";
-  refreshGutter();
+  requestAnimationFrame(renderGutter);
 }
 
 export function getCodeContent() {
@@ -77,16 +121,24 @@ export function focusCode(pos = "end") {
     t.selectionStart = t.selectionEnd = t.value.length;
   }
   t.scrollTop = t.scrollHeight;
-  refreshGutter();
+  renderGutter();
+  syncScroll();
 }
 
 export function initCode(changeCb) {
   onChange = changeCb;
   const t = ta();
 
-  t.addEventListener("input", () => { refreshGutter(); onChange && onChange(); });
-  t.addEventListener("scroll", refreshGutter);
+  t.addEventListener("input", () => { renderGutter(); onChange && onChange(); });
+  t.addEventListener("scroll", syncScroll, { passive: true });
+  t.addEventListener("click", syncActiveLine);
+  t.addEventListener("keyup", syncActiveLine);
   window.addEventListener("resize", refreshGutter);
+
+  if (typeof ResizeObserver !== "undefined" && !ro) {
+    ro = new ResizeObserver(() => refreshGutter());
+    ro.observe(t);
+  }
 
   /* Tab: دو فاصله یا تورفتگی انتخاب */
   t.addEventListener("keydown", (e) => {
@@ -106,7 +158,7 @@ export function initCode(changeCb) {
         t.selectionStart = st;
         t.selectionEnd = st + add.length;
       }
-      refreshGutter();
+      renderGutter();
       onChange && onChange();
       return;
     }
@@ -117,26 +169,26 @@ export function initCode(changeCb) {
       const cur = value.slice(st, s);
       let m;
       if ((m = cur.match(/^(\s*)([-*+])\s+(.*)$/))) {
-        if (!m[3].trim()) return; /* خالی → Enter عادی */
+        if (!m[3].trim()) return;
         e.preventDefault();
         const ins = `\n${m[1]}${m[2]} `;
         t.value = value.slice(0, s) + ins + value.slice(s);
         t.selectionStart = t.selectionEnd = s + ins.length;
-        refreshGutter(); onChange && onChange();
+        renderGutter(); onChange && onChange();
       } else if ((m = cur.match(/^(\s*)(\d+)[.)]\s+(.*)$/))) {
         if (!m[3].trim()) return;
         e.preventDefault();
         const ins = `\n${m[1]}${Number(m[2]) + 1}. `;
         t.value = value.slice(0, s) + ins + value.slice(s);
         t.selectionStart = t.selectionEnd = s + ins.length;
-        refreshGutter(); onChange && onChange();
+        renderGutter(); onChange && onChange();
       } else if ((m = cur.match(/^(\s*)>\s?(.*)$/))) {
         if (!m[2].trim()) return;
         e.preventDefault();
         const ins = `\n${m[1]}> `;
         t.value = value.slice(0, s) + ins + value.slice(s);
         t.selectionStart = t.selectionEnd = s + ins.length;
-        refreshGutter(); onChange && onChange();
+        renderGutter(); onChange && onChange();
       }
     }
   });

@@ -127,7 +127,7 @@ function viewAppearance() {
     `)}
     ${group("پس‌زمینه و والپیپر", `
       ${row("نوع پس‌زمینه", seg("bgType", [
-        { v: "none", l: "ساده" },
+        { v: "none", l: "یکدست" },
         { v: "pattern", l: "پترن" },
         { v: "static", l: "تصویر" },
         { v: "live", l: "زنده" },
@@ -686,7 +686,7 @@ async function renderWallpaperGrid() {
     return `
     <button type="button" class="wall-item ${isOn ? "on" : ""}" data-wall="${esc(it.id)}" data-wtype="${esc(it.type)}" data-tip="${esc(it.title)}">
       ${it.type === "live"
-        ? `<span class="wall-live-prev" style="background:${liveBg};${it.id === "circuit" ? "background-size:14px 14px,14px 14px,100% 100%;" : ""}">${icon("zap")}</span><span class="wall-live-tag">LIVE</span><span class="wall-name">${esc(it.title)}</span>`
+        ? `<span class="wall-live-prev" style="background:${liveBg};${it.id === "circuit" ? "background-size:14px 14px,14px 14px,100% 100%;" : ""}">${icon("zap")}</span><span class="wall-live-tag">زنده</span><span class="wall-name">${esc(it.title)}</span>`
         : `<img src="${it.thumb || it.src}" alt="${esc(it.title)}" loading="lazy" decoding="async"><span class="wall-name">${esc(it.title)}</span>`}
       ${isOn ? `<span class="wall-active-mark">${icon("check")}</span>` : ""}
       ${it.type === "custom" ? `<span class="wall-del" data-wdel="${esc(it.id)}" data-tip="حذف">${icon("trash")}</span>` : ""}

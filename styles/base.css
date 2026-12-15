@@ -59,13 +59,15 @@
   --scene-glow-1: rgba(212, 220, 232, 0.06);
   --scene-glow-2: rgba(140, 150, 170, 0.05);
 
-  /* ── حرکت ── */
+  /* ── حرکت (منحنی‌های فیزیکی طبیعی) ── */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.22, 1.22, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 0.85, 0.6);
   --ease-in-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --t-fast: 160ms;
-  --t-med: 260ms;
+  --t-fast: 170ms;
+  --t-med: 280ms;
   --t-slow: 420ms;
-  --t-backdrop: 440ms;
+  --t-backdrop: 380ms;
 
   /* ── تایپ ── */
   --fs-base: 16px;
@@ -415,9 +417,38 @@ html[data-bg="stripes"] body::before {
   transition: filter 600ms var(--ease);
   background: var(--bg);
 }
-#wallpaperLayer img, #wallpaperLayer canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-#wallpaperLayer img { opacity: 0; transition: opacity var(--t-slow) var(--ease); }
-#wallpaperLayer img.on { opacity: 1; }
+#wallpaperLayer img, #wallpaperLayer canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 460ms var(--ease);
+}
+#wallpaperLayer img.on, #wallpaperLayer canvas.on { opacity: 1; }
+
+/* نوار پیشرفت بارگذاری والپیپر */
+.wall-progress {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  height: 2.5px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  background: color-mix(in srgb, var(--line) 45%, transparent);
+  transition: opacity 240ms var(--ease);
+}
+.wall-progress.on { opacity: 1; }
+.wall-progress > span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--acc), color-mix(in srgb, var(--acc) 70%, #fff));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--acc) 65%, transparent);
+  transition: width 320ms var(--ease);
+}
 
 /* پلَت‌فورم موبایل: بلر والپیپر نصف */
 html[data-platform="mobile"] #wallpaperLayer { filter: brightness(calc(1 - var(--wall-dim))) blur(calc(var(--wall-blur) * 0.5)); }
@@ -443,20 +474,31 @@ html[data-platform="mobile"] #wallpaperLayer { filter: brightness(calc(1 - var(-
 }
 .oback.on { opacity: 1; }
 
-/* ورود/خروج مودال‌ها (روان و تیز، بدون بلور اضافه) */
+/* ورود/خروج مودال‌ها با منحنی فیزیکی */
+.oback {
+  transition: opacity var(--t-med) var(--ease);
+}
 .oback .dialog-modal,
 .oback .editor,
 .oback .pv,
 .oback .drawer {
   transition:
-    transform var(--t-med) var(--ease),
-    opacity var(--t-med) var(--ease);
+    transform 340ms var(--ease-spring),
+    opacity 240ms var(--ease);
 }
-.oback:not(.on) .dialog-modal { transform: translateY(12px) scale(0.985); opacity: 0; }
-.oback:not(.on) .editor     { transform: translateY(16px) scale(0.985); opacity: 0; }
-.oback:not(.on) .pv         { transform: translateX(-28px); opacity: 0; }
-[dir="ltr"] .oback:not(.on) .pv { transform: translateX(28px); }
-.oback:not(.on) .drawer     { transform: translateX(24px); opacity: 0; }
+.oback:not(.on) .dialog-modal,
+.oback:not(.on) .editor,
+.oback:not(.on) .pv,
+.oback:not(.on) .drawer {
+  transition:
+    transform 220ms var(--ease-exit),
+    opacity 190ms var(--ease-exit);
+}
+.oback:not(.on) .dialog-modal { transform: translateY(14px) scale(0.965); opacity: 0; }
+.oback:not(.on) .editor     { transform: translateY(18px) scale(0.97); opacity: 0; }
+.oback:not(.on) .pv         { transform: translateX(-32px); opacity: 0; }
+[dir="ltr"] .oback:not(.on) .pv { transform: translateX(32px); }
+.oback:not(.on) .drawer     { transform: translateX(28px); opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .oback .dialog-modal, .oback .editor, .oback .pv, .oback .drawer { transition: opacity 120ms linear; }
@@ -467,20 +509,14 @@ html[data-platform="mobile"] #wallpaperLayer { filter: brightness(calc(1 - var(-
   :root[data-skin="glass"] { --s1-a: 1; --s2-a: 1; --s4-a: 1; --s1-fx: none; --s2-fx: none; --s4-fx: none; }
 }
 
-/* ═══════════ امضای بصری PhysLVR: مه اتمسفر + برچسب مونو + نقطه مربعی ═══════════ */
+/* ═══════════ پس‌زمینهٔ یکدست پیش‌فرض (Solid) + برچسب وضعیت ═══════════ */
 .page-bg {
   position: fixed;
   inset: 0;
   z-index: -3;
   pointer-events: none;
-  background:
-    radial-gradient(80% 50% at 50% -5%, color-mix(in srgb, var(--acc) 16%, transparent) 0%, transparent 68%),
-    radial-gradient(55% 40% at 12% 30%, var(--scene-glow-2) 0%, transparent 70%),
-    linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
-  mask-image: radial-gradient(100% 90% at 50% 0%, #000 35%, rgba(0, 0, 0, 0.35) 100%);
-  transition: opacity var(--t-med) var(--ease);
+  background: var(--bg);
+  transition: opacity var(--t-med) var(--ease), background var(--t-slow) var(--ease);
 }
 html[data-bg-type="pattern"] .page-bg,
 html[data-bg-type="static"] .page-bg,
@@ -489,15 +525,13 @@ html[data-bg-type="live"] .page-bg { opacity: 0; }
 .mono-label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-family: var(--mono);
-  font-size: 11px;
+  gap: 7px;
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
   font-weight: 500;
-  letter-spacing: 0.10em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--dim);
-  direction: ltr;
-  unicode-bidi: isolate;
 }
 .mono-label .sq-dot {
   width: 6px;

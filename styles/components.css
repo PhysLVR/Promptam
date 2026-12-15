@@ -15,12 +15,13 @@
   font-weight: 600;
   border: var(--bw) solid transparent;
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease),
-              color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+              color var(--t-fast) var(--ease), transform 220ms var(--ease-spring), box-shadow var(--t-fast) var(--ease);
   white-space: nowrap;
   user-select: none;
 }
 .btn svg { width: 16px; height: 16px; }
-.btn:active { transform: scale(0.97); }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: scale(0.95); }
 .btn.g { background: var(--acc); color: var(--acc-ink); box-shadow: var(--shadow-1); }
 .btn.g:hover { background: color-mix(in srgb, var(--acc) 86%, var(--txt)); }
 .btn.gh { background: var(--s2-bg); border-color: var(--line); color: var(--txt); -webkit-backdrop-filter: var(--s2-fx); backdrop-filter: var(--s2-fx); }
@@ -200,44 +201,78 @@ html[data-platform="desktop"] .card.selectable:hover .card-check { opacity: 1; }
 /* هایلایت جست‌وجو */
 mark.hl { background: var(--acc-soft); color: var(--acc); border-radius: 3px; padding: 0 2px; }
 
-/* اسکلت سبک بارگذاری اولیه */
-@keyframes skelPulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.85; }
+/* اسکلت پریموم و دقیق بارگذاری اولیه */
+@keyframes skelShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
-.skel-chip, .skel-line {
-  background: var(--s2-bg);
-  animation: skelPulse 1.35s var(--ease) infinite;
+.skel-chip, .skel-line, .skel-pin, .skel-dot, .skel-cat, .skel-tag {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--card2) 78%, transparent) 0%,
+    color-mix(in srgb, var(--txt) 8%, var(--card2)) 50%,
+    color-mix(in srgb, var(--card2) 78%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: skelShimmer 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 .skel-chip {
   display: inline-block;
   height: 32px;
   width: 68px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   border: var(--bw) solid var(--line);
   flex: none;
 }
-.skel-chip.w2 { width: 88px; }
-.skel-chip.w3 { width: 106px; }
+.skel-chip.w2 { width: 88px; animation-delay: 80ms; }
+.skel-chip.w3 { width: 106px; animation-delay: 160ms; }
 .skel-card {
+  --pad: var(--card-pad, 16px 18px);
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  min-height: 158px;
-  padding: 16px 18px 14px;
+  gap: 10px;
+  min-height: 154px;
+  padding: var(--pad);
   border-radius: var(--r-lg);
-  background: var(--card-bg);
+  background: var(--s1-bg);
+  -webkit-backdrop-filter: var(--s1-fx);
+  backdrop-filter: var(--s1-fx);
   border: var(--bw) solid var(--line);
+  box-shadow: var(--shadow-1);
   pointer-events: none;
 }
-.skel-line { display: block; height: 11px; border-radius: 6px; width: 92%; }
-.skel-line.t { height: 15px; width: 56%; margin-bottom: 2px; }
-.skel-line.s { width: 70%; }
-.skel-line.f { height: 10px; width: 38%; margin-top: auto; }
-html[data-motion="off"] .skel-chip,
-html[data-motion="off"] .skel-line { animation: none; }
+.skel-card:nth-child(2) * { animation-delay: 90ms; }
+.skel-card:nth-child(3) * { animation-delay: 180ms; }
+.skel-card:nth-child(4) * { animation-delay: 270ms; }
+.skel-card:nth-child(5) * { animation-delay: 360ms; }
+.skel-card:nth-child(6) * { animation-delay: 450ms; }
+.skel-head { display: flex; align-items: center; gap: 8px; }
+.skel-pin { width: 20px; height: 20px; border-radius: var(--r-xs); flex: none; }
+.skel-line { display: block; height: 11px; border-radius: var(--r-xs); width: 92%; }
+.skel-line.t { height: 16px; width: 58%; }
+.skel-line.t.w2 { width: 72%; }
+.skel-line.s { width: 68%; }
+.skel-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  min-height: 30px;
+}
+.skel-dot { width: 7px; height: 7px; border-radius: 2px; flex: none; }
+.skel-cat { height: 10px; width: 54px; border-radius: var(--r-xs); margin-inline-end: auto; }
+.skel-tag { height: 20px; width: 44px; border-radius: var(--r-xs); flex: none; }
+.skel-tag.w2 { width: 58px; }
+html[data-motion="reduced"] .skel-chip,
+html[data-motion="reduced"] .skel-line,
+html[data-motion="reduced"] .skel-pin,
+html[data-motion="reduced"] .skel-dot,
+html[data-motion="reduced"] .skel-cat,
+html[data-motion="reduced"] .skel-tag { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .skel-chip, .skel-line { animation: none; }
+  .skel-chip, .skel-line, .skel-pin, .skel-dot, .skel-cat, .skel-tag { animation: none; }
 }
 
 /* ═══════════ سِلکت سفارشی ═══════════ */
@@ -275,9 +310,9 @@ html[data-motion="off"] .skel-line { animation: none; }
   box-shadow: var(--shadow-pop);
   padding: 5px;
   z-index: 55;
-  animation: popIn var(--t-fast) var(--ease);
+  animation: popIn 220ms var(--ease-spring);
 }
-@keyframes popIn { from { opacity: 0; transform: translateY(-4px) scale(0.985); } }
+@keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(0.96); } }
 .cselect-item {
   display: flex; align-items: center; gap: 9px;
   width: 100%;
@@ -851,8 +886,16 @@ html[data-motion="off"] .skel-line { animation: none; }
 
   .cselect-menu { max-width: 84vw; }
   .search-res { position: fixed; top: calc(var(--header-h) + 6px); inset-inline: 8px; }
+  .card-head { padding-inline-end: 118px; }
   .card-actions { opacity: 1; transform: none; }
   .card-content { -webkit-line-clamp: 3; }
+  .pv-foot { flex-wrap: wrap; gap: 6px; padding: 12px 14px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .pv-foot .es-flex { display: none; }
+  .pv-foot .btn, .pv-foot .ai-wrap { flex: 1 1 auto; }
+  .pv-foot .ai-wrap .btn { width: 100%; }
+  .dialog-foot { flex-wrap: wrap; gap: 8px; }
+  .dialog-foot .es-flex { display: none; }
+  .dialog-foot .btn { flex: 1 1 auto; }
 }
 
 /* ═══════════ جست‌وجوی موبایل ═══════════ */
@@ -869,9 +912,9 @@ html[data-motion="off"] .skel-line { animation: none; }
 }
 .msearch-bar .search-ic {
   position: absolute;
-  inset-inline-start: 30px;
-  top: 50%;
-  translate: 0 calc(-50% + env(safe-area-inset-top) * 0);
+  inset-inline-start: 28px;
+  top: calc(10px + env(safe-area-inset-top) + 21px);
+  translate: 0 -50%;
   color: var(--dim);
   display: grid;
   pointer-events: none;

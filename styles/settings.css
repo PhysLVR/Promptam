@@ -554,10 +554,10 @@
 }
 
 @media (max-width: 760px) {
-  .drawer-back { align-items: end; }
+  .st-back { align-items: end; }
   .drawer {
     place-self: end stretch;
-    width: 100vw;
+    width: 100%;
     height: 94lvh;
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     border: none;
@@ -567,4 +567,8 @@
   .drawer-head { padding: 12px 14px; padding-top: calc(12px + env(safe-area-inset-top)); }
   .st-view { padding: 12px 14px 24px; }
   .skin-grid { grid-template-columns: repeat(2, 1fr); }
+  .st-row-head .seg, .st-row-head .slider-row { flex: 1 1 100%; min-width: 0; max-width: none; }
+  .seg.wrap button { flex: 1 1 45%; }
+  .cat-row .cat-acts { opacity: 1; }
+  .wall-item .wall-del { opacity: 1; }
 }

@@ -1,5 +1,5 @@
-/* ═══ موتور والپیپر — لایه، پالت، اشاره‌گر، چرخهٔ عمر ═══
-   شنونده‌ها فقط یک‌بار ثبت می‌شوند؛ هر سوئیچ unmount کامل. */
+/* ═══ موتور والپیپر — لایه، پالت، اشاره‌گر، چرخهٔ عمر + نوار بارگذاری ═══
+   شنونده‌ها فقط یک‌بار ثبت می‌شوند؛ هر سوئیچ unmount کامل بدون گلیچ. */
 import { loadWallCatalog, loadLiveModule } from "../../wallpapers/index.js";
 import { resolveTheme } from "../core/prefs.js";
 
@@ -9,8 +9,45 @@ let layer = null;
 let instance = null;          // { start, stop, resize, unmount, pal? }
 let currentKey = "";          // "<bgType>:<id>"
 let platform = "desktop";
+let mountSeq = 0;
+
+let progressEl = null;
+let progressFill = null;
+let progressHideTimer = 0;
 
 const pointer = { x: 0, y: 0, inside: false, down: false };
+
+function ensureWallProgress() {
+  if (progressEl) return;
+  progressEl = document.createElement("div");
+  progressEl.id = "wallProgressBar";
+  progressEl.className = "wall-progress";
+  progressEl.setAttribute("aria-hidden", "true");
+  progressFill = document.createElement("span");
+  progressEl.appendChild(progressFill);
+  document.body.appendChild(progressEl);
+}
+
+function setWallProgress(pct) {
+  ensureWallProgress();
+  clearTimeout(progressHideTimer);
+  if (pct > 0 && pct < 100) {
+    progressEl.classList.add("on");
+    progressFill.style.width = pct + "%";
+  } else if (pct >= 100) {
+    progressEl.classList.add("on");
+    progressFill.style.width = "100%";
+    progressHideTimer = setTimeout(() => {
+      progressEl.classList.remove("on");
+      setTimeout(() => {
+        if (!progressEl.classList.contains("on")) progressFill.style.width = "0%";
+      }, 240);
+    }, 220);
+  } else {
+    progressEl.classList.remove("on");
+    progressFill.style.width = "0%";
+  }
+}
 
 /* ── پالت از CSS اپ ── */
 function readWallPal() {
@@ -45,6 +82,8 @@ export function ensureWallLayer() {
 }
 
 export function clearWall() {
+  mountSeq++;
+  setWallProgress(0);
   if (instance) {
     try { instance.stop(); instance.unmount(); } catch (e) { console.warn(e); }
     instance = null;
@@ -68,10 +107,18 @@ export function invalidateCatalog() {
 }
 
 export async function applyWallpaper(id) {
+  const seq = ++mountSeq;
+  setWallProgress(22);
+
   const c = await loadCatalog();
+  if (seq !== mountSeq) return;
+
   const item = c.items.find((x) => x.id === id && (x.platform === "both" || x.platform === platform))
     || c.items.find((x) => x.id === id);
   if (!item) { clearWall(); return; }
+
+  setWallProgress(48);
+
   if (instance) {
     try { instance.stop && instance.stop(); instance.unmount && instance.unmount(); } catch (e) { console.warn(e); }
     instance = null;
@@ -88,14 +135,34 @@ export async function applyWallpaper(id) {
     img.decoding = "async";
     img.src = item.src;
     layerEl.appendChild(img);
-    img.addEventListener("load", () => img.classList.add("on"));
-    if (img.complete) img.classList.add("on");
+
+    const reveal = () => {
+      if (seq !== mountSeq) return;
+      setWallProgress(100);
+      requestAnimationFrame(() => img.classList.add("on"));
+    };
+
+    if (img.complete) {
+      reveal();
+    } else {
+      img.addEventListener("load", () => {
+        if (img.decode) img.decode().then(reveal, reveal);
+        else reveal();
+      }, { once: true });
+      img.addEventListener("error", () => {
+        if (seq === mountSeq) setWallProgress(100);
+      }, { once: true });
+    }
+
     instance = {
       start() {}, stop() {}, resize() {}, unmount() { img.src = ""; },
     };
   } else {
     try {
       const mod = await loadLiveModule(item.path);
+      if (seq !== mountSeq) return;
+      setWallProgress(78);
+
       const mount = mod.default?.mount || mod.mount;
       if (!mount) throw new Error("no mount");
       const ctx = {
@@ -107,12 +174,28 @@ export async function applyWallpaper(id) {
         on: () => {},
       };
       const inst = mount(layerEl, ctx);
+      if (seq !== mountSeq) {
+        try { inst.stop && inst.stop(); inst.unmount && inst.unmount(); } catch {}
+        return;
+      }
       instance = inst;
       inst.start && inst.start();
+
+      /* صبر برای رندر ۲ فریم نخست بوم تا ظاهر شدن بدون گلیچ و نرم باشد */
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (seq !== mountSeq) return;
+          layerEl.querySelectorAll("canvas").forEach((cv) => cv.classList.add("on"));
+          setWallProgress(100);
+        });
+      });
     } catch (e) {
       console.error("wallpaper mount failed", e);
-      layerEl.hidden = true;
-      instance = null;
+      if (seq === mountSeq) {
+        layerEl.hidden = true;
+        instance = null;
+        setWallProgress(100);
+      }
     }
   }
 }
