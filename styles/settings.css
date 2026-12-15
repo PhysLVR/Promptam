@@ -455,6 +455,26 @@
 }
 .upd-group span { flex: 1; font-size: var(--f-sm); color: var(--txt); }
 
+.upd-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: var(--bw) solid var(--line);
+  background: var(--s2-bg);
+}
+.upd-card[data-state="ready"] {
+  border-color: color-mix(in srgb, var(--amb) 45%, transparent);
+  background: color-mix(in srgb, var(--amb) 10%, var(--s2-bg));
+}
+.upd-card-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.upd-card-title { font-size: var(--f-sm); font-weight: 600; color: var(--txt); }
+.upd-card-meta { font-size: var(--f-xs); color: var(--dim); }
+.upd-card-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+@keyframes updSpin { to { transform: rotate(360deg); } }
+.is-spinning svg { animation: updSpin 0.9s linear infinite; }
+
 /* دکمه‌های خطی */
 .line-btns { display: flex; flex-direction: column; gap: 6px; }
 .line-btn {

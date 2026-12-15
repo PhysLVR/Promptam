@@ -200,6 +200,46 @@ html[data-platform="desktop"] .card.selectable:hover .card-check { opacity: 1; }
 /* هایلایت جست‌وجو */
 mark.hl { background: var(--acc-soft); color: var(--acc); border-radius: 3px; padding: 0 2px; }
 
+/* اسکلت سبک بارگذاری اولیه */
+@keyframes skelPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+}
+.skel-chip, .skel-line {
+  background: var(--s2-bg);
+  animation: skelPulse 1.35s var(--ease) infinite;
+}
+.skel-chip {
+  display: inline-block;
+  height: 32px;
+  width: 68px;
+  border-radius: var(--r-pill);
+  border: var(--bw) solid var(--line);
+  flex: none;
+}
+.skel-chip.w2 { width: 88px; }
+.skel-chip.w3 { width: 106px; }
+.skel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-height: 158px;
+  padding: 16px 18px 14px;
+  border-radius: var(--r-lg);
+  background: var(--card-bg);
+  border: var(--bw) solid var(--line);
+  pointer-events: none;
+}
+.skel-line { display: block; height: 11px; border-radius: 6px; width: 92%; }
+.skel-line.t { height: 15px; width: 56%; margin-bottom: 2px; }
+.skel-line.s { width: 70%; }
+.skel-line.f { height: 10px; width: 38%; margin-top: auto; }
+html[data-motion="off"] .skel-chip,
+html[data-motion="off"] .skel-line { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .skel-chip, .skel-line { animation: none; }
+}
+
 /* ═══════════ سِلکت سفارشی ═══════════ */
 .cselect { position: relative; flex: none; }
 .cselect-btn {

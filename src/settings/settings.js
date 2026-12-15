@@ -1,5 +1,5 @@
 /* ═══ تنظیمات — کشو + ناوبری + همهٔ ویوها ═══ */
-import { $, $$, esc, fmtNum, faNum, fmtBytes, clamp } from "../core/utils.js";
+import { $, $$, esc, fmtNum, faNum, fmtBytes, clamp, relTime } from "../core/utils.js";
 import { PREFS, setPref, PREF_DEFAULTS, SKIN_DEFS, ACCENT_DEFS, AI_TARGETS, loadPrefs } from "../core/prefs.js";
 import { DATA, commit, catById, CAT_COLORS, DEFAULT_CATEGORIES } from "../core/store.js";
 import { applyPrefs } from "../core/apply.js";
@@ -14,6 +14,7 @@ import { compressImage } from "../../wallpapers/compress.js";
 import { deleteWall, putWall } from "../../wallpapers/idb.js";
 import { uid } from "../core/utils.js";
 import { renderLibrary } from "../features/library.js";
+import { checkForUpdate, applyUpdate, getUpdateState, onUpdateChange } from "../core/updater.js";
 
 const VIEWS = [
   { id: "home", label: "تنظیمات", ic: "settings" },
@@ -74,10 +75,11 @@ function group(title, content, badge = "") {
 
 /* ── مارک‌آپ ویوها ── */
 function viewHome() {
+  const st = getUpdateState();
   return `<div class="st-view" data-view="home">
-    <div class="upd-group" id="updateGroup" ${window.__swUpdateReady ? "" : "hidden"}>
-      <span id="updateVerLabel">به‌روزرسانی آماده است</span>
-      <button id="drawerUpdateBtn" class="btn sm g">نصب</button>
+    <div class="upd-group" id="updateGroup" ${st.ready ? "" : "hidden"}>
+      <span id="updateVerLabel">نسخهٔ جدید آمادهٔ نصب است</span>
+      <button type="button" id="drawerUpdateBtn" class="btn sm g">نصب و رفرش</button>
     </div>
     ${[
       ["appearance", "ظاهر", "اسکین، رنگ، پس‌زمینه و والپیپر", "paint"],
@@ -300,6 +302,16 @@ function viewAbout() {
       <button type="button" class="btn gh sm" data-nav="help">${icon("help")}راهنما</button>
       <button type="button" class="btn gh sm" id="chlogBtn">${icon("spark")}تغییرات</button>
       <a class="btn gh sm" href="https://github.com/PhysLVR/Promptam" target="_blank" rel="noopener">${icon("link")}گیت‌هاب</a>
+    </div>
+    <div class="upd-card" id="aboutUpdateCard">
+      <div class="upd-card-info">
+        <div class="upd-card-title" id="aboutUpdStatus">وضعیت به‌روزرسانی</div>
+        <div class="upd-card-meta" id="aboutUpdMeta">نسخهٔ فعلی ${APP_VERSION}</div>
+      </div>
+      <div class="upd-card-actions">
+        <button type="button" class="btn gh sm" id="checkUpdateBtn">${icon("refresh")}<span>بررسی</span></button>
+        <button type="button" class="btn g sm" id="aboutInstallUpdateBtn" hidden>${icon("update")}<span>نصب</span></button>
+      </div>
     </div>
     ${import.meta.env?.DEV ? `<div style="height:10px"></div>${row("حالت توسعه", bool("devMode"), "افزودن والپیپر شخصی با فشرده‌سازی و ابزارهای بیشتر را باز می‌کند")}` : ""}
   </div>`;
@@ -590,10 +602,48 @@ function bindDrawer() {
     }
   });
 
-  /* درباره */
+  /* درباره و به‌روزرسانی */
   $("#chlogBtn")?.addEventListener("click", openChangelog);
+  $("#checkUpdateBtn")?.addEventListener("click", () => { SFX.play("tick"); checkForUpdate({ manual: true }); });
+  $("#aboutInstallUpdateBtn")?.addEventListener("click", () => { SFX.play("tick"); applyUpdate(); });
+  $("#drawerUpdateBtn")?.addEventListener("click", () => { SFX.play("tick"); applyUpdate(); });
+  onUpdateChange(syncUpdateUI);
   window.addEventListener("devmodechange", () => { if (built) syncValues(); });
 
+}
+
+function syncUpdateUI(st) {
+  const ug = $("#updateGroup");
+  if (ug) ug.hidden = !st.ready;
+  const card = $("#aboutUpdateCard");
+  if (!card) return;
+  card.dataset.state = st.status;
+  const statusEl = $("#aboutUpdStatus");
+  const metaEl = $("#aboutUpdMeta");
+  const chkBtn = $("#checkUpdateBtn");
+  const instBtn = $("#aboutInstallUpdateBtn");
+
+  const labels = {
+    idle: "بررسی خودکار فعال است",
+    checking: "در حال بررسی نسخهٔ جدید…",
+    downloading: "در حال دریافت و آماده‌سازی…",
+    ready: "نسخهٔ جدید آمادهٔ نصب است",
+    "up-to-date": "برنامه به آخرین نسخه به‌روز است",
+    offline: "اتصال اینترنت برقرار نیست",
+    unsupported: "سرویس‌ورکر در این حالت فعال نیست",
+    error: "خطا در بررسی به‌روزرسانی",
+  };
+  if (statusEl) statusEl.textContent = labels[st.status] || labels.idle;
+  if (metaEl) {
+    metaEl.textContent = st.lastChecked
+      ? `نسخهٔ ${APP_VERSION} · آخرین بررسی: ${relTime(st.lastChecked)}`
+      : `نسخهٔ فعلی: ${APP_VERSION}`;
+  }
+  if (chkBtn) {
+    chkBtn.disabled = st.checking;
+    chkBtn.classList.toggle("is-spinning", st.checking);
+  }
+  if (instBtn) instBtn.hidden = !st.ready;
 }
 
 /* ── والپیپرها ── */

@@ -155,17 +155,9 @@ function initShortcuts() {
 }
 
 /* ── PWA ── */
-let deferredPrompt = null;
-let waitingSW = null;
+import { initUpdater, applyUpdate, checkForUpdate, onUpdateChange } from "./core/updater.js";
 
-function markUpdateReady(sw) {
-  waitingSW = sw;
-  window.__swUpdateReady = true;
-  const hUpd = $("#updateBtn");
-  if (hUpd) hUpd.hidden = false;
-  const ug = $("#updateGroup");
-  if (ug) ug.hidden = false;
-}
+let deferredPrompt = null;
 
 function initPWA() {
   window.addEventListener("beforeinstallprompt", (e) => {
@@ -184,41 +176,19 @@ function initPWA() {
     $("#installBtn").hidden = !!(window.matchMedia("(display-mode: standalone)").matches);
   });
 
-  /* ثبت Service Worker + جریان به‌روزرسانی */
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").then((reg) => {
-      if (reg.waiting && navigator.serviceWorker.controller) {
-        markUpdateReady(reg.waiting);
-      }
-      reg.addEventListener("updatefound", () => {
-        const nw = reg.installing;
-        if (!nw) return;
-        nw.addEventListener("statechange", () => {
-          if (nw.state === "installed" && navigator.serviceWorker.controller) {
-            markUpdateReady(nw);
-          }
-        });
-      });
-    }).catch(() => {});
+  initUpdater();
+  onUpdateChange((st) => {
+    const hUpd = $("#updateBtn");
+    if (hUpd) hUpd.hidden = !st.ready;
+    const ug = $("#updateGroup");
+    if (ug) ug.hidden = !st.ready;
+  });
 
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (refreshing) return;
-      refreshing = true;
-      /* پشتیبان اضطراری پیش از رفرش */
-      try {
-        const data = localStorage.getItem("promptManager_public_v1");
-        if (data) localStorage.setItem("promptManager_public_v1_autobackup", data);
-      } catch { /* noop */ }
-      location.reload();
-    });
-    /* دکمهٔ به‌روزرسانی (هدر یا تنظیمات) */
-    document.addEventListener("click", (e) => {
-      if (e.target.closest("#updateBtn, #drawerUpdateBtn")) {
-        waitingSW?.postMessage({ type: "SKIP_WAITING" });
-      }
-    });
-  }
+  $("#updateBtn")?.addEventListener("click", () => {
+    SFX.play("tick");
+    applyUpdate();
+  });
+  window.__checkUpdate = () => checkForUpdate({ manual: true });
 }
 
 boot();

@@ -79,8 +79,5 @@ self.addEventListener("fetch", (e) => {
 
 /* پیام‌ها: update فوری */
 self.addEventListener("message", (e) => {
-  if (e.data === "SKIP_WAITING") self.skipWaiting();
+  if (e.data === "SKIP_WAITING" || e.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
-
-/* نسخه برای صفحه */
-self.addEventListener("fetch", () => {});
