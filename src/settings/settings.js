@@ -1075,6 +1075,8 @@ async function resetAll() {
   if (!ok) return;
   const ok2 = await uiConfirm({ title: "مطمئنی؟", msg: "این کار بازگشتی ندارد.", okText: "بله، پاک کن", danger: true, okIcon: "warn" });
   if (!ok2) return;
+  localStorage.removeItem("promptam_vault");
+  localStorage.removeItem("promptam_prefs");
   localStorage.removeItem("promptManager_public_v1");
   localStorage.removeItem("promptManagerPrefs_public_v1");
   location.reload();

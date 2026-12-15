@@ -2,7 +2,8 @@
    کلید همان نسخهٔ قبل است تا داده‌های کاربر بدون تغییر منتقل شود. */
 import { uid, extractVars } from "./utils.js";
 
-export const DATA_KEY = "promptManager_public_v1";
+export const DATA_KEY = "promptam_vault";
+const LEGACY_DATA_KEY = "promptManager_public_v1";
 export const CURRENT_VERSION = 4;
 export const TRASH_TTL = 30 * 24 * 3600 * 1000;
 
@@ -133,7 +134,16 @@ function migrate(d) {
 
 export function load() {
   let raw = null;
-  try { raw = localStorage.getItem(DATA_KEY); } catch { raw = null; }
+  try {
+    raw = localStorage.getItem(DATA_KEY);
+    if (!raw) {
+      const legacy = localStorage.getItem(LEGACY_DATA_KEY);
+      if (legacy) {
+        localStorage.setItem(DATA_KEY, legacy);
+        raw = legacy;
+      }
+    }
+  } catch { raw = null; }
   if (!raw) {
     DATA = migrate({ version: CURRENT_VERSION, categories: [], prompts: createDefaultPrompts(), trash: [] });
     save();

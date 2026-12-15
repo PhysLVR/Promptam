@@ -1,6 +1,7 @@
 /* ═══ ترجیحات کاربر — با مهاجرت از کلید نسخهٔ قبل ═══ */
 
-export const PREF_KEY = "promptManagerPrefs_public_v1";
+export const PREF_KEY = "promptam_prefs";
+const LEGACY_PREF_KEY = "promptManagerPrefs_public_v1";
 
 /* اسکین‌های v1 → v2 */
 const SKIN_MAP = {
@@ -59,7 +60,17 @@ export let PREFS = { ...PREF_DEFAULTS };
 
 export function loadPrefs() {
   let raw = {};
-  try { raw = JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch { raw = {}; }
+  try {
+    let stored = localStorage.getItem(PREF_KEY);
+    if (!stored) {
+      const legacy = localStorage.getItem(LEGACY_PREF_KEY);
+      if (legacy) {
+        localStorage.setItem(PREF_KEY, legacy);
+        stored = legacy;
+      }
+    }
+    raw = JSON.parse(stored || "{}");
+  } catch { raw = {}; }
   const merged = { ...PREF_DEFAULTS };
   for (const [k, v] of Object.entries(raw)) {
     if (k in PREF_DEFAULTS && v !== null && v !== undefined) merged[k] = v;

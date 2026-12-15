@@ -1,13 +1,13 @@
 /* ═══ سیستم به‌روزرسانی PWA — بررسی خودکار و دستی + نصب امن ═══ */
 
-const LAST_CHECK_KEY = "pm_upd_last_check";
+const LAST_CHECK_KEY = "promptam_upd_last_check";
 const AUTO_CHECK_INTERVAL = 60 * 60 * 1000; // ۱ ساعت
 const VISIBILITY_COOLDOWN = 30 * 60 * 1000; // ۳۰ دقیقه
 
 let reg = null;
 let waitingSW = null;
 let status = "idle"; // idle | checking | downloading | ready | up-to-date | offline | unsupported | error
-let lastChecked = Number(localStorage.getItem(LAST_CHECK_KEY) || 0);
+let lastChecked = Number(localStorage.getItem(LAST_CHECK_KEY) || localStorage.getItem("pm_upd_last_check") || 0);
 let refreshing = false;
 let initialized = false;
 const listeners = new Set();
@@ -33,8 +33,8 @@ function saveLastChecked() {
 
 function backupBeforeReload() {
   try {
-    const data = localStorage.getItem("promptManager_public_v1");
-    if (data) localStorage.setItem("promptManager_public_v1_autobackup", data);
+    const data = localStorage.getItem("promptam_vault") || localStorage.getItem("promptManager_public_v1");
+    if (data) localStorage.setItem("promptam_vault_autobackup", data);
   } catch { /* noop */ }
 }
 
@@ -160,7 +160,8 @@ export function initUpdater() {
     return;
   }
 
-  navigator.serviceWorker.register("./sw.js").then((registration) => {
+  const swBase = location.pathname.startsWith("/Promptam") ? "/Promptam/" : "./";
+  navigator.serviceWorker.register(swBase + "sw.js", { scope: swBase }).then((registration) => {
     reg = registration;
     saveLastChecked();
 

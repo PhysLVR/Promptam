@@ -26,6 +26,7 @@ function copyStaticAssets() {
 }
 
 export default defineConfig({
+  base: process.env.VITE_BASE || "/Promptam/",
   server: {
     host: true,
     port: 3000,
@@ -40,6 +41,7 @@ export default defineConfig({
       filename: "sw.js",
       manifest: false,            // manifest خودت تو public/ هست
       workbox: {
+        cacheId: "promptam",
         globPatterns: [
           "**/*.{js,css,html,ico,png,svg,woff2,json}"
         ],
@@ -48,14 +50,14 @@ export default defineConfig({
           "**/sw.js",
           "**/manifest.json"
         ],
-        navigateFallback: "/index.html",
-        cleanupOutdatedCaches: false,
+        navigateFallback: "/Promptam/index.html",
+        cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/.*/i,
             handler: "CacheFirst",
             options: {
-              cacheName: "cdn-fonts",
+              cacheName: "promptam-cdn-fonts",
               expiration: {
                 maxEntries: 30,
                 maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -66,13 +68,13 @@ export default defineConfig({
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: "StaleWhileRevalidate",
-            options: { cacheName: "google-fonts-css" },
+            options: { cacheName: "promptam-google-fonts-css" },
           },
           {
             urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
             handler: "CacheFirst",
             options: {
-              cacheName: "google-fonts-woff",
+              cacheName: "promptam-google-fonts-woff",
               expiration: {
                 maxEntries: 20,
                 maxAgeSeconds: 60 * 60 * 24 * 365,
